@@ -249,7 +249,7 @@ pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<St
                 if other { at_safe = false; }
                 else if let Some(nzv) = nz {
                     if !has_xy && top.map_or(false, |t| t > safe + tol) && is_top(nzv) && z.map_or(false, |zv| at_s(zv)) && at_safe {
-                        kind = Some("Lift"); at_safe = false;
+                        kind = Some("Clearance Height"); at_safe = false;
                     } else if at_s(nzv) {
                         if let Some(zv) = z {
                             if zv < safe - tol { kind = Some("Retract"); }
