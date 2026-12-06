@@ -518,7 +518,7 @@ impl eframe::App for App {
                             ui.add_space(14.0);
                         }
                         for i in 0..n {
-                            let sel = self.e.cur == i;
+                            let sel = self.e.cur == i || (self.e.files[self.e.cur].tc && self.e.files[i].tc);
                             let fr = egui::Frame::none()
                                 .fill(if sel { pal().selected } else { Color32::TRANSPARENT })
                                 .inner_margin(Margin::symmetric(16.0, 12.0));
