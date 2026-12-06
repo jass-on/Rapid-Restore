@@ -1,0 +1,1866 @@
+<title>Rapid Restore</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f5f6f8;--surface:#ffffff;--fg:#111827;--muted:#4b5563;--line:#e5e7eb;--divider:#eef0f3;--code:#374151;--field:#ffffff;--chip-line:#d1d5db;
+  --accent:#f97316;--accent-fg:#1a0f05;--accent-ink:#c2410c;--tint:#fff1e6;--sel:#fff4eb;
+  --add:#0f6b3a;--add-bg:#e8f7ee;--del:#a3321f;--del-bg:rgba(190,60,40,.10);--warn:#8a5a00;--warn-bg:rgba(220,150,20,.16);
+  --accent-edge:var(--accent);--seg:#f1f3f6;--seg-on:#ffffff;--shadow:0 8px 28px rgba(0,0,0,.18);--hex:none;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#000000;--surface:#171d25;--fg:#e8edf3;--muted:#9aa5b3;--line:#2a323d;--divider:#232b35;--code:#cbd5e1;--field:#000000;--chip-line:#334050;
+    --accent:#fb923c;--accent-fg:#1a0f05;--accent-ink:#fb923c;--tint:#2b1a0c;--sel:#2a1d10;
+    --add:#6fd39b;--add-bg:#12301f;--del:#ff9b88;--del-bg:rgba(255,120,95,.12);--warn:#f0c46b;--warn-bg:rgba(240,190,90,.14);
+    --seg:#000000;--seg-on:#2a323d;--shadow:0 8px 28px rgba(0,0,0,.6);--hex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2400' height='1600'%3E%3Cdefs%3E%3Cpattern id='h' width='28' height='49' patternUnits='userSpaceOnUse' patternTransform='rotate(60)'%3E%3Cpath fill='%239ca3af' fill-opacity='0.025' fill-rule='evenodd' d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.3l-10.99-6.34V0h-2zm0 49v-8l12.99-7.5H28v2.31l-11 6.34V49h-2z'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23h)'/%3E%3C/svg%3E");color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#000000;--surface:#171d25;--fg:#e8edf3;--muted:#9aa5b3;--line:#2a323d;--divider:#232b35;--code:#cbd5e1;--field:#000000;--chip-line:#334050;
+    --accent:#fb923c;--accent-fg:#1a0f05;--accent-ink:#fb923c;--tint:#2b1a0c;--sel:#2a1d10;
+    --add:#6fd39b;--add-bg:#12301f;--del:#ff9b88;--del-bg:rgba(255,120,95,.12);--warn:#f0c46b;--warn-bg:rgba(240,190,90,.14);
+    --seg:#000000;--seg-on:#2a323d;--shadow:0 8px 28px rgba(0,0,0,.6);--hex:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2400' height='1600'%3E%3Cdefs%3E%3Cpattern id='h' width='28' height='49' patternUnits='userSpaceOnUse' patternTransform='rotate(60)'%3E%3Cpath fill='%239ca3af' fill-opacity='0.025' fill-rule='evenodd' d='M13.99 9.25l13 7.5v15l-13 7.5L1 31.75v-15l12.99-7.5zM3 17.9v12.7l10.99 6.34 11-6.35V17.9l-11-6.34L3 17.9zM0 15l12.98-7.5V0h-2v6.35L0 12.69v2.3zm0 18.5L12.98 41v8h-2v-6.85L0 35.81v-2.3zM15 0v7.5L27.99 15H28v-2.3l-10.99-6.34V0h-2zm0 49v-8l12.99-7.5H28v2.31l-11 6.34V49h-2z'/%3E%3C/pattern%3E%3C/defs%3E%3Crect width='100%25' height='100%25' fill='url(%23h)'/%3E%3C/svg%3E");color-scheme:dark;}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:14px/1.4 var(--sans);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:1314px;margin:0 auto}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.card::before,.drop::before{content:"";position:absolute;inset:0;border-radius:inherit;background-image:var(--hex);background-repeat:no-repeat;pointer-events:none;z-index:1}
+.clip{overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 24px;min-height:60px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:42px;height:42px;border-radius:11px;background:var(--accent);color:var(--accent-fg);border:1px solid var(--accent-edge);display:flex;align-items:center;justify-content:center;flex:none}
+.titles{display:flex;flex-direction:column;gap:1px;min-width:0}
+h1{margin:0;font:700 17px/1.2 var(--sans);letter-spacing:-.01em}
+.ver{font-size:12px;color:var(--muted);line-height:1.2}
+.gear{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer;position:relative;z-index:2}
+.gear:hover,.gear[aria-expanded="true"]{color:var(--fg);border-color:var(--accent)}
+.gear svg{width:20px;height:20px}
+.hbtns{display:flex;gap:8px}
+.hback{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.hback[hidden]{display:none}
+.field[hidden]{display:none}
+.hpanel{width:min(720px,100%);max-height:min(86vh,880px);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.hhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--divider)}
+.hhead h2{margin:0;font:700 17px/1.2 var(--sans)}
+.hbody{overflow:auto;padding:6px 18px 18px}
+.hbody h3{margin:20px 0 6px;font:600 13px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--accent-ink)}
+.hbody dl{margin:0}
+.hbody dt{margin-top:10px;font:600 14px/1.4 var(--sans);color:var(--fg)}
+.hex{display:inline-flex;align-items:center;gap:8px;margin-left:6px;vertical-align:middle;font:500 13px/1.4 var(--sans);color:var(--code);pointer-events:none}
+.hex input{width:16px;height:16px;accent-color:var(--accent);margin:0}
+.hbody dd{margin:2px 0 0;font:400 14px/1.55 var(--sans);color:var(--code)}
+.grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.left,.right{display:flex;flex-direction:column;gap:16px;min-width:0}
+.smenu{position:absolute;z-index:20;top:calc(100% + 8px);right:0;width:min(440px,calc(100vw - 32px));max-height:min(80vh,760px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.smenu .smtitle{font:600 13px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 14px}
+.menubody{margin-top:12px}
+.chk{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+.chk input{width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.ptitle{margin:0;font:600 13px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pad{padding:16px}
+.pad .ptitle{margin-bottom:14px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:18px}
+.field:last-child{margin-bottom:0}
+.field>label,.field>.lbl{font-weight:600}
+.hint{font-size:13px;color:var(--muted);margin:0}
+input[type="number"],input[type="text"]{font:500 16px/1.2 var(--mono);color:var(--fg);background:var(--field);border:1px solid var(--chip-line);border-radius:8px;padding:9px 10px;width:100%}
+input[type="text"]{font-size:14px}
+input:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible,.drop:focus-within,.tview:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.drop{position:relative;height:140px;border:2px dashed var(--accent-edge);border-radius:14px;background:var(--tint);color:var(--accent-ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;cursor:pointer;overflow:hidden}
+.drop.over{background:var(--sel);box-shadow:0 0 0 3px var(--accent-edge)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.drop svg{width:30px;height:30px}
+.drop b{font-size:16px;font-weight:600}
+.drop span{font-size:13px;color:var(--muted)}
+button{font:600 14px/1 var(--sans);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent-edge)}
+button.link{border:0;background:none;padding:0;color:var(--accent-ink);text-decoration:underline;font-weight:500}
+button:disabled{opacity:.45;cursor:default}
+.phd,.ohd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--divider)}
+.ohd{padding:10px 16px}
+.ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.pcount{font-size:13px;color:var(--muted)}
+.files{display:flex;flex-direction:column}
+.frow{cursor:pointer;padding:14px 16px 14px 13px;border-bottom:1px solid var(--divider);border-left:3px solid transparent}
+.frow.on{background:var(--sel);border-left-color:var(--accent-edge)}
+.fhead{display:flex;align-items:center;gap:8px}
+.fpick{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:0;border-radius:0;padding:0;text-align:left;color:var(--fg);font:500 14px/1.4 var(--sans)}
+.frow.on .fpick{font-weight:600}
+.fn{overflow-wrap:anywhere}
+.fz{flex:none;font:500 12px/1.4 var(--mono);color:var(--code);background:var(--field);border:1px solid var(--chip-line);border-radius:6px;padding:2px 8px}
+.fdel{flex:none;border:0;background:none;color:var(--muted);padding:2px 6px;font-weight:400;font-size:16px}
+.fdel:hover{color:var(--del)}
+.fdesc{margin-top:4px;font:400 12px/1.4 var(--mono);color:var(--muted)}
+.ftc{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px;color:var(--code);min-height:26px}
+.ftc label{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500}
+.ftc .fsave{font-size:12pt;background:var(--accent);color:var(--accent-fg);border-color:var(--accent-edge);font-weight:600;line-height:1;padding:.3em .6em;white-space:nowrap}
+.ftc input[type="checkbox"]{width:16px;height:16px;accent-color:var(--accent);margin:0}
+select{font:500 13px/1.2 var(--mono);color:var(--fg);background:var(--field);border:1px solid var(--chip-line);border-radius:6px;padding:4px 8px}
+.flinks{padding:12px 16px;font-size:13px;color:var(--muted)}
+.fempty{padding:16px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:560px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.stat{padding:12px}.stat .v{font-size:22px}}
+.stat{border-radius:12px;padding:14px 16px;min-width:0}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:26px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.notes{display:flex;flex-direction:column;gap:8px}
+.notes:empty{display:none}
+.note{background:var(--warn-bg);color:var(--fg);border-left:3px solid var(--warn);padding:9px 12px;border-radius:0 6px 6px 0;font-size:14px}
+.note.info{background:var(--surface);border-left-color:var(--accent)}
+.status{font-size:13px;color:var(--muted);margin:0}
+.status:empty{display:none}
+.seg{display:inline-flex;background:var(--seg);border-radius:8px;padding:3px;gap:2px}
+.seg button{border:0;background:none;color:var(--muted);padding:5px 14px;border-radius:6px;font:400 13px/1.4 var(--sans)}
+.seg button.on{background:var(--seg-on);color:var(--fg);font-weight:600}
+.small{padding:6px 12px;font-size:13px}
+.srclink a{color:var(--accent-ink);font-size:13px;font-weight:500}
+.field .small{align-self:flex-start;padding:8px 12px}
+.tview{max-height:520px;overflow:auto;padding:12px 0;font:400 13px/1.7 var(--mono);color:var(--code)}
+.ln{padding:0 16px;white-space:pre;min-height:1.7em}
+.ln.hl{background:var(--add-bg);color:var(--add)}
+.ln.jmp{box-shadow:inset 0 0 0 2px var(--accent-edge)}
+.ln.ch{background:var(--tint);background:color-mix(in srgb,var(--accent) 20%,transparent);box-shadow:inset 3px 0 0 var(--accent-edge);color:var(--fg)}
+.list{max-height:520px;overflow:auto}
+.arow{display:grid;grid-template-columns:72px minmax(0,1fr);border-top:1px solid var(--divider);padding:12px 16px 12px 0}
+.arow:first-child{border-top:0}
+.arow .pos{text-align:right;padding-right:14px;font:500 12px/1.6 var(--mono);color:var(--accent-ink);text-transform:uppercase;letter-spacing:.06em}
+.arow .nm{font:600 13px/1.5 var(--mono);color:var(--fg);overflow-wrap:anywhere}
+.arow .dt{font:400 12px/1.6 var(--mono);color:var(--muted);margin-top:2px}
+.arow .pv{display:block;font:400 13px/1.5 var(--mono);padding:2px 8px 2px 11px;margin-top:6px;white-space:pre;overflow-x:auto;color:var(--code)}
+.arow .pv+.m6{margin-top:0}
+.arow .m6{display:block;font:400 13px/1.5 var(--mono);padding:2px 8px;border-radius:3px;margin-top:6px;white-space:pre;overflow-x:auto;background:var(--tint);background:color-mix(in srgb,var(--accent) 20%,transparent);box-shadow:inset 3px 0 0 var(--accent-edge);color:var(--fg)}
+.row{display:grid;grid-template-columns:36px minmax(0,1fr);border-top:1px solid var(--divider)}
+.row:first-child{border-top:0}
+.row.gap{margin-top:16px;border-top:0;border-radius:0}
+.row.ro .chk{padding-top:0}
+.row .chk{display:flex;justify-content:center;padding-top:14px}
+.row input[type="checkbox"]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+.row .body{padding:10px 14px 12px 0;min-width:0}
+.meta{font:500 12px/1.3 var(--mono);color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.tag{color:var(--accent-ink);text-transform:uppercase;letter-spacing:.06em}
+.code{display:block;font:400 13px/1.5 var(--mono);padding:2px 8px;border-radius:3px;overflow-x:auto;white-space:pre}
+.code.b{background:var(--del-bg);color:var(--del)}
+.code.a{background:var(--add-bg);color:var(--add);margin-top:3px}
+.code.k{background:transparent;color:var(--muted);margin-top:3px}
+.row.off .code.b{color:var(--muted);background:transparent}
+.empty{padding:28px 18px;color:var(--muted)}
+.more{padding:12px 16px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--divider)}
+.outlbl{font-size:13px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.fname{font:500 13px/1.4 var(--mono);color:var(--fg)}
+.fbtns{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.fbtns button:not(.primary){height:44px}
+.fbtns button.primary{height:60px;padding:0 28px;border-radius:10px;border:0;font-size:15px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.sz{font-size:13px;font-weight:500;opacity:.75}
+.sz:empty{display:none}
+.zmax{color:var(--add);font-weight:700}
+.browser{border:1px solid var(--line);border-radius:8px;background:var(--field)}
+.bpath{font:500 12px/1.4 var(--mono);padding:8px 10px;border-bottom:1px solid var(--line);word-break:break-all}
+.blist{max-height:220px;overflow-y:auto}
+.blist .dir{display:block;width:100%;text-align:left;border:0;border-radius:0;background:none;padding:8px 10px;font:400 13px/1.3 var(--mono);border-bottom:1px solid var(--line)}
+.blist .dir:hover{background:var(--surface)}
+.blist .none{padding:10px;font-size:13px;color:var(--muted)}
+.bbtns{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px}
+.presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.presets .none{font-size:13px;color:var(--muted)}
+.chip{display:inline-flex;border:1px solid var(--chip-line);border-radius:6px;background:var(--field);overflow:hidden}
+.chip button{border:0;border-radius:0;background:none;padding:7px 10px;font:500 14px/1 var(--mono)}
+.chip button.del{padding:7px 8px;color:var(--muted);border-left:1px solid var(--chip-line);font-family:var(--sans)}
+.chip button.del:hover{color:var(--del)}
+.chip.on{border-color:var(--accent-edge)}
+.chip.on button.pick{background:var(--accent);color:var(--accent-fg)}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line)}
+.sw.on{box-shadow:0 0 0 2px var(--fg)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="hback" id="helpBack" hidden>
+  <div class="hpanel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="hhead"><h2 id="helpTitle">Help</h2><button type="button" class="small" id="helpClose">Close</button></div>
+    <div class="hbody" id="helpBody"></div>
+  </div>
+</div>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<div class="wrap">
+  <header class="card top">
+    <div class="brand">
+      <div class="logo"><svg width="32" height="30" viewBox="1.8 2.8 17.6 16.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13a2 2 0 0 1 0 4H7a2 2 0 0 0 0 4h10a2 2 0 0 1 0 4H5"/><circle cx="4" cy="5" r="1.6" fill="currentColor"/><circle cx="5" cy="17" r="1.6" fill="currentColor"/></svg></div>
+      <div class="titles"><h1>Rapid Restore</h1><div class="ver">Version 1.0.5</div></div>
+    </div>
+    <div class="hbtns">
+      <button type="button" class="gear" id="helpBtn" aria-label="Help" aria-haspopup="dialog" title="Help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-2.9 2.6-2.9 4.2"/><path d="M12 17.5h.01"/></svg></button>
+          <button type="button" class="gear" id="gear" aria-label="Settings" aria-haspopup="true" aria-expanded="false" aria-controls="smenu" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    </div>
+    <div class="smenu" id="smenu" hidden>
+      <div class="smtitle">Settings</div>
+      <div class="field">
+        <label for="defSafe">Default Safe Retract Height</label>
+        <input type="number" id="defSafe" value="5.0" step="0.1" inputmode="decimal">
+        <p class="hint">New files start at this height. Picking a preset or typing a height for a file overrides it for that file.</p>
+      </div>
+      <div class="field">
+        <label class="chk" for="autoSafe"><input type="checkbox" id="autoSafe"> <span>Auto Z</span></label>
+        <p class="hint" id="autoZList" hidden></p>
+        <p class="hint">Use autodetected Z value as Safe Retract Height. Most frequent Z value above 0 is chosen.</p>
+      </div>
+      <div class="field">
+        <label class="chk" for="detAtc"><input type="checkbox" id="detAtc"> <span>Detect ATC</span></label>
+        <p class="hint">Automatically orders files whose name starts with the ATC Prefix listed below by the number that follows. OP1 for example.</p>
+      </div>
+      <div class="field">
+        <label for="atcPrefix">ATC Prefix</label>
+        <input type="text" id="atcPrefix" value="OP" maxlength="20" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="field" id="folderField" hidden>
+        <label for="folder">Save Location</label>
+        <button type="button" class="small" id="pickFolder" hidden>Choose folder…</button>
+        <p class="hint" id="dirName" hidden></p>
+        <div class="browser" id="browser" hidden>
+          <div class="bpath" id="bpath"></div>
+          <div class="blist" id="blist"></div>
+          <div class="bbtns">
+            <button type="button" class="small" id="bUp">Up one level</button>
+            <button type="button" class="small primary" id="bUse">Use this folder</button>
+            <button type="button" class="small" id="bCancel">Cancel</button>
+          </div>
+        </div>
+        <input type="text" id="folder" value="~/Desktop" spellcheck="false" autocomplete="off" aria-label="Folder path">
+      </div>
+      <div class="field">
+        <label for="rapidF">Feedrate on Rapids</label>
+        <input type="number" id="rapidF" value="" min="1" step="100" inputmode="numeric" placeholder="Keep original">
+        <div class="presets" id="fpresets" role="group" aria-label="Saved feedrates"></div>
+        <button type="button" class="small" id="saveFPreset">Save this feedrate as a preset</button>
+      </div>
+      <div class="field">
+        <label for="rampUp">Spindle Ramp Up Time (ms)</label>
+        <input type="number" id="rampUp" value="800" min="0" step="100" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label for="rampDown">Spindle Ramp Down Time (ms)</label>
+        <input type="number" id="rampDown" value="800" min="0" step="100" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label class="chk" for="manualTC"><input type="checkbox" id="manualTC"> <span>Manual Tool Change</span></label>
+      </div>
+      <div class="field" id="pickupField" hidden>
+        <label for="pickupLoc">Tool Pickup Location</label>
+        <input type="text" id="pickupLoc" value="" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="field" id="signalField" hidden>
+        <label for="signalG">Signal G-code</label>
+        <input type="text" id="signalG" value="" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="field">
+        <div class="lbl" id="accLbl">Accent color</div>
+        <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="accLbl"></div>
+      </div>
+      <div class="field">
+        <div class="lbl" id="bgLbl">Background color</div>
+        <div class="swatches" id="bgSwatches" role="radiogroup" aria-labelledby="bgLbl"></div>
+      </div>
+      <div class="field">
+        <div class="lbl" id="modeLbl">Mode</div>
+        <div class="seg" id="mode" role="radiogroup" aria-labelledby="modeLbl">
+          <button type="button" role="radio" data-m="match">Match app</button>
+          <button type="button" role="radio" data-m="light">Light</button>
+          <button type="button" role="radio" data-m="dark">Dark</button>
+        </div>
+      </div>
+      <div class="field srclink">
+        <a href="https://github.com/jass-on/Rapid-Restore" target="_blank" rel="noopener noreferrer">Rapid Restore on GitHub</a>
+      </div>
+      </div>
+
+  </header>
+
+  <div class="grid">
+    <div class="left">
+      <label class="drop" id="drop">
+        <input type="file" id="file" multiple accept=".nc,.ngc,.gcode,.tap,.cnc,.txt,.mpf,.eia,text/plain">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        <b>Drop G-code files here</b>
+        <span>or click to browse</span>
+      </label>
+
+      <section class="card clip" aria-label="Programs">
+        <div class="phd"><h2 class="ptitle">Programs</h2><div class="pcount" id="fcount">0 files</div></div>
+        <div class="files" id="files"></div>
+      </section>
+
+      <section class="card pad clip" id="retractCard" aria-label="Safe retract height">
+        <h2 class="ptitle">Retract height</h2>
+        <div class="field">
+          <label for="safe">Safe retract height (Z)</label>
+          <input type="number" id="safe" value="5.0" step="0.1" inputmode="decimal">
+          <div class="presets" id="presets" role="group" aria-label="Saved safe heights"></div>
+          <button type="button" class="small" id="savePreset">Save this height as a preset</button>
+          <p class="hint">Each loaded file keeps its own height: pick a file, then type a value or choose a preset. Presets are kept in this browser.</p>
+        </div>
+      </section>
+    </div>
+
+    <main class="right">
+      <div class="stats" aria-live="polite">
+        <div class="stat card"><div class="k">Rapids found</div><div class="v" id="sFound">0</div></div>
+        <div class="stat card"><div class="k">Applied</div><div class="v" id="sApplied">0</div></div>
+        <div class="stat card"><div class="k">Lines</div><div class="v" id="sLines">0</div></div>
+      </div>
+      <div class="notes" id="notes"></div>
+      <div class="note info" id="toolNote" hidden></div>
+      <p class="status" id="status" role="status"></p>
+
+      <section class="card clip" aria-label="Output">
+        <div class="ohd">
+          <h2 class="ptitle">Output</h2>
+          <div class="ctl">
+            <button type="button" class="small" id="prevM6" hidden title="Jump to the previous M6 / M06 tool change">Prev M6</button>
+            <button type="button" class="small" id="jumpM6" hidden title="Jump to the next M6 / M06 tool change">Next M6</button>
+            <button type="button" class="small" id="accAll" hidden>Accept all</button>
+            <button type="button" class="small" id="rejAll" hidden>Reject all</button>
+            <div class="seg" role="group" aria-label="Output view">
+              <button type="button" id="vText" class="on" aria-pressed="true">Text</button>
+              <button type="button" id="vChanges" aria-pressed="false">Changes</button>
+              <button type="button" id="vAtc" aria-pressed="false" hidden>ATC</button>
+            </div>
+          </div>
+        </div>
+        <div class="tview" id="textView" tabindex="0" aria-label="Converted G-code"></div>
+        <div class="list" id="list" hidden></div>
+        <div class="list" id="atcView" hidden></div>
+        <div class="foot">
+          <div class="outlbl" id="outName" hidden><span id="outLbl"></span> <span class="fname" id="outFile"></span></div>
+          <div class="fbtns">
+            <button type="button" id="install" hidden></button>
+            <button type="button" id="saveAll" hidden>Save all</button>
+            <button type="button" class="primary" id="saveNc" hidden>Save as .nc<span class="sz"></span></button>
+            <button type="button" class="primary" id="saveAtc" hidden>Save combined .nc<span class="sz"></span></button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var SAMPLE = [
+    "(Example program, Fusion 360 hobbyist style: every move is G1)",
+    "N10 G90 G94 G17 G21",
+    "N15 G53 G0 Z0.",
+    "N20 T1 M6",
+    "N25 S12000 M3",
+    "N30 G1 X0 Y0 Z15. F3000",
+    "N35 G1 Z5. F1920",
+    "N40 G1 X30 Y10",
+    "N45 G1 Z2.9 F1350.3",
+    "N50 G1 Z-1. F600",
+    "N55 G1 X60 F1200",
+    "N60 G1 Y40",
+    "N65 G1 X30",
+    "N70 G1 Y10",
+    "N75 G1 Z5. F1920",
+    "N80 G1 X80 Y10",
+    "N85 G1 Z2.9 F1350.3",
+    "N90 G1 Z-1. F600",
+    "N95 G1 X110 F1200",
+    "N100 G1 Y40",
+    "N105 G1 Z5. F1920",
+    "N110 G1 X0 Y0",
+    "N115 G1 Z15.",
+    "N120 M5",
+    "N125 G53 G0 Z0.",
+    "N130 M30"
+  ].join("\n");
+
+  var CYC = [73, 74, 76, 81, 82, 83, 84, 85, 86, 87, 88, 89];
+  var WORD = /([A-Za-z])\s*([-+]?(?:\d+\.?\d*|\.\d+))/g;
+  var GRE = /(?<![A-Za-z])G0*[0-3](?![\d.])/i;
+  var PAGE = 200, TEXTPAGE = 1000;
+
+  var S = { name: "example.nc", lines: [], cands: [], notes: [], rejected: new Set(), shown: PAGE, saveApi: null };
+
+  function splitLine(l) { var m = l.search(/[;(]/); return m < 0 ? [l, ""] : [l.slice(0, m), l.slice(m)]; }
+  function words(code) {
+    var out = [], m; WORD.lastIndex = 0;
+    while ((m = WORD.exec(code))) out.push({ l: m[1].toUpperCase(), v: parseFloat(m[2]) });
+    return out;
+  }
+  function setG(raw, g) {
+    var p = splitLine(raw), code = p[0], tail = p[1];
+    if (GRE.test(code)) return code.replace(GRE, "G" + g) + tail;
+    return code.replace(/^(\s*(?:N\d+\s*)?)/i, "$1G" + g + " ") + tail;
+  }
+
+  function maxPosZ(lines) {
+    var best = null;
+    lines.forEach(function (ln) {
+      var ws = words(splitLine(ln)[0]);
+      if (ws.some(function (w) { return w.l === "G" && (w.v === 53 || w.v === 28 || w.v === 30 || w.v === 10 || w.v === 92 || w.v === 4); })) return;
+      ws.forEach(function (w) { if (w.l === "Z" && w.v > 0 && (best === null || w.v > best)) best = w.v; });
+    });
+    return best;
+  }
+  function analyze(lines, safe, rapid, customF) {
+    var topZv = maxPosZ(lines);
+    var tol = 0.0005, cands = [], notes = new Set();
+    var abs = true, mode = null, x = null, y = null, z = null, f = null, atSafe = false;
+    function atS(v) { return Math.abs(v - safe) <= tol; }
+    for (var i = 0; i < lines.length; i++) {
+      var raw = lines[i];
+      var code = raw.replace(/\([^)]*\)/g, " ").split(";")[0];
+      var ws = words(code);
+      if (!ws.length) continue;
+      var explicit = null, mach = false, skip = false, cyc = false;
+      for (var k = 0; k < ws.length; k++) {
+        var w = ws[k];
+        if (w.l === "G") {
+          var g = w.v;
+          if (g === 90) abs = true;
+          else if (g === 91) { abs = false; notes.add("This program switches to incremental mode (G91). Moves in that mode are left alone."); }
+          else if (g >= 0 && g <= 3 && Math.floor(g) === g) explicit = g;
+          else if (g === 80) mode = null;
+          else if (CYC.indexOf(g) >= 0) cyc = true;
+          else if (g === 53 || g === 28 || g === 30) mach = true;
+          else if (g === 10 || g === 92 || g === 4) skip = true;
+        } else if (w.l === "M" && w.v === 6) { atSafe = false; }
+        else if (w.l === "F" && w.v > 0) { f = w.v; }
+      }
+      if (explicit !== null) mode = explicit;
+      if (cyc) { mode = null; atSafe = false; continue; }
+      if (mach) { z = null; atSafe = false; continue; }
+      if (skip) continue;
+      var get = function (l) { var r; for (var j = 0; j < ws.length; j++) if (ws[j].l === l) r = ws[j].v; return r; };
+      var nx = get("X"), ny = get("Y"), nz = get("Z");
+      var other = ["A", "B", "C"].some(function (l) { return get(l) !== undefined; });
+      var hasXY = nx !== undefined || ny !== undefined, hasZ = nz !== undefined;
+      var motion = (hasXY || hasZ || other || explicit !== null) && (mode === 0 || mode === 1 || mode === 2 || mode === 3);
+      if (!motion) continue;
+      if (!abs) { x = y = z = null; atSafe = false; continue; }
+      var kind = null;
+      if (mode === 1) {
+        if (other) { atSafe = false; }
+        else if (hasZ) {
+          if (!hasXY && topZv !== null && topZv > safe + tol && Math.abs(nz - topZv) < 0.00005 && z !== null && atS(z) && atSafe) {
+            kind = "Clearance Height"; atSafe = false;
+          } else if (atS(nz)) {
+            if (z !== null && z < safe - tol) kind = "Retract";
+            else if (z !== null && atS(z) && hasXY && atSafe) kind = "Traverse";
+            atSafe = true;
+          } else atSafe = false;
+        } else if (atSafe && hasXY) kind = "Traverse";
+      } else if (mode === 0) {
+        if (hasZ) atSafe = atS(nz);
+      } else if (hasZ) atSafe = false;
+
+      if (kind) {
+        var dx = (nx !== undefined && x !== null) ? nx - x : 0;
+        var dy = (ny !== undefined && y !== null) ? ny - y : 0;
+        var dz = (nz !== undefined && z !== null) ? nz - z : 0;
+        var dist = Math.sqrt(dx * dx + dy * dy + dz * dz), saved = 0;
+        var eff = customF > 0 ? customF : rapid;
+        if (f && eff > f) saved = (dist / f - dist / eff) * 60;
+        if (kind === "Retract") { if (setG(raw, 1) !== raw) cands.push({ i: i, kind: kind, before: raw, after: setG(raw, 1), saved: 0 }); }
+        else cands.push({ i: i, kind: kind, before: raw, after: customF > 0 ? withF(setG(raw, 0), customF) : setG(raw, 0), saved: saved });
+      }
+      if (nx !== undefined) x = nx;
+      if (ny !== undefined) y = ny;
+      if (nz !== undefined) z = nz;
+    }
+    return { cands: cands, notes: Array.from(notes) };
+  }
+
+  function atcFiles() {
+    return S.files.map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return x.f.tc; })
+      .sort(function (a, b) { return (a.f.tool - b.f.tool) || (a.i - b.i); }).map(function (x) { return x.f; });
+  }
+  var HEADER_RE = [/^\s*\(\s*MACHINE\s*\)\s*$/i, /^\s*\(\s*VENDOR\s+THREE\s+DESIGN\s*\)\s*$/i, /^\s*\(\s*MODEL\s+PRINTNC\s+V4\s*\)\s*$/i, /^\s*\(\s*DESCRIPTION\s+3-AXIS\s+ROUTER\s*\)\s*$/i];
+  function stripHeader(text) {
+    return text.split("\n").filter(function (ln) { return !HEADER_RE.some(function (re) { return re.test(ln); }); }).join("\n");
+  }
+  // Manual Tool Change: the pickup line goes 2 lines before the M6 line of every program after the first
+  function pickupLine() { return $("manualTC").checked ? $("pickupLoc").value.trim() : ""; }
+  var M6_RE = /(?<![A-Za-z])M0*6(?![\d.])/i;
+  function atcText(mark) {
+    var all = atcFiles(), pick = pickupLine();
+    return all.map(function (f, idx) {
+      var t = outFor(f, mark);
+      if (idx > 0 && pick) {
+        var tl = t.split("\n"), at = {};
+        tl.forEach(function (ln, i) { if (M6_RE.test(splitLine(ln)[0])) at[Math.max(i - 1, 0)] = true; });
+        t = tl.map(function (ln, i) { return at[i] ? (mark ? MARK : "") + pick + "\n" + ln : ln; }).join("\n");
+      }
+      if (idx < all.length - 1) {
+        t = t.split("\n").map(function (ln) {
+          var p = splitLine(ln);
+          return p[0].replace(/(?<![A-Za-z])M0*30(?![\d.])/gi, "M05") + p[1];
+        }).join("\n");
+      }
+      return t.replace(/\s+$/, "");
+    }).join("\n").split("\n").map(function (ln) {
+      var code = splitLine(ln)[0];
+      if (/(?<![A-Za-z])M0*5(?![\d.])/i.test(code)) return ln + "\nG04 P" + getRamp().down + "\n\n\n";
+      if (/(?<![A-Za-z])S\s*[-+]?(?:\d|\.\d)/i.test(code)) return ln + "\nG04 P" + getRamp().up;
+      return ln;
+    }).join("\n") + "\n";
+  }
+  function atcBase() {
+    var a = atcFiles();
+    return (a.length ? a[0].name.replace(/\.[^.]*$/, "") || "program" : "program").replace(/[\\\/:*?"<>|]/g, "_") + "-ATC";
+  }
+  function updateSaveState() {
+    var can = S.cands.length > 0;
+    $("saveNc").disabled = !can;
+    $("saveAll").disabled = !S.files.some(function (x) { return appliedCount(x) > 0; });
+    var n = atcFiles().length, b = $("saveAtc");
+    b.hidden = !(n > 1 && showCombined() && (S.desk || S.saveApi));
+  }
+  function renderToolNote() {
+    var a = atcFiles(), n = $("toolNote");
+    refreshOut();
+    if (a.length > 1) {
+      n.hidden = false;
+      n.textContent = "Automatic toolchange: " + a.map(function (f) { return "T" + f.tool + " " + f.name; }).join("  \u2192  ");
+    } else if (a.length === 1) {
+      n.hidden = false;
+      n.textContent = "Automatic toolchange: check at least one more file to build the combined -ATC file.";
+    } else n.hidden = true;
+  }
+  function getCustomF() { var v = parseFloat($("rapidF").value); return v > 0 ? v : 0; }
+  function withF(line, f) {
+    var p = splitLine(line), code = p[0], tail = p[1];
+    var re = /(?<![A-Za-z])F\s*[-+]?(?:\d+\.?\d*|\.\d+)/i;
+    if (re.test(code)) return code.replace(re, "F" + f) + tail;
+    return code.replace(/\s+$/, "") + " F" + f + (tail ? " " + tail : "");
+  }
+  function build(lines, cands, rejected) {
+    var acc = new Set(), ret = new Set();
+    cands.forEach(function (c) { if (!rejected.has(c.i)) { acc.add(c.i); if (c.kind === "Retract") ret.add(c.i); } });
+    var om = null, out = null, res = lines.slice();
+    var cf = getCustomF(), fOrig = null, fOut = null;
+    for (var i = 0; i < lines.length; i++) {
+      var raw = lines[i], code = splitLine(raw)[0], ws = words(code);
+      if (!ws.length) continue;
+      var e = null, cyc = false, skip = false, fw = null;
+      ws.forEach(function (x) { if (x.l === "F" && x.v > 0) fw = x.v; });
+      if (fw !== null) { fOrig = fw; fOut = fw; }
+      for (var k = 0; k < ws.length; k++) {
+        var w = ws[k]; if (w.l !== "G") continue;
+        var g = w.v;
+        if (g >= 0 && g <= 3 && Math.floor(g) === g) e = g;
+        else if (g === 80) { om = null; out = null; }
+        else if (CYC.indexOf(g) >= 0) cyc = true;
+        else if (g === 10 || g === 28 || g === 30 || g === 53 || g === 92 || g === 4) skip = true;
+      }
+      if (e !== null) om = e;
+      if (cyc) { om = null; out = null; continue; }
+      if (skip) { if (e !== null) out = e; continue; }
+      var axis = ws.some(function (w) { return "XYZABC".indexOf(w.l) >= 0; });
+      var motion = e !== null || (axis && om !== null);
+      if (!motion) continue;
+      var isRet = ret.has(i);
+      var want = isRet ? 1 : (acc.has(i) ? 0 : om);
+      if (e !== null) { if (want !== e) res[i] = setG(raw, want); out = want; }
+      else { if (want !== out) res[i] = setG(raw, want); out = want; }
+      if (isRet && e === null) res[i] = setG(raw, 1);
+      if (acc.has(i) && !isRet && cf > 0) { res[i] = withF(res[i], cf); fOut = cf; }
+      else if (want !== 0 && fw === null && fOrig !== null && fOut !== fOrig) { res[i] = withF(res[i], fOrig); fOut = fOrig; }
+    }
+    return res;
+  }
+
+  function fmtTime(s) {
+    s = Math.round(s);
+    if (s < 60) return s + "s";
+    var m = Math.floor(s / 60), r = s % 60;
+    return m + "m " + (r < 10 ? "0" : "") + r + "s";
+  }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+
+  S.files = []; S.cur = 0;
+  function syncActive() {
+    var f = S.files[S.cur];
+    if (f) { S.name = f.name; S.lines = f.lines; S.rejected = f.rejected; S.cands = f.cands; S.notes = f.notes; }
+    else { S.name = ""; S.lines = []; S.rejected = new Set(); S.cands = []; S.notes = []; }
+  }
+  function analyzeFile(f, safe, rapid) {
+    if (isNaN(safe)) { f.cands = []; f.notes = ["Enter a safe retract height to scan the program."]; return; }
+    var r = analyze(f.lines, safe, rapid, getCustomF());
+    f.cands = r.cands; f.notes = r.notes.slice();
+    var keep = new Set(); r.cands.forEach(function (c) { keep.add(c.i); });
+    f.rejected.forEach(function (i) { if (!keep.has(i)) f.rejected.delete(i); });
+    if (!r.cands.length && f.lines.length) f.notes.push("No moves reached Z " + safe + ". Check that the safe retract height matches the retract Z in your program.");
+  }
+  function run() {
+    var rapid = 0;
+    S.files.forEach(function (f) { analyzeFile(f, f.safe, rapid); });
+    syncActive();
+    S.shown = PAGE; S.textShown = TEXTPAGE;
+    render();
+  }
+
+  function stats() { statNums(); renderFiles(); }
+  function isRapidKind(c) { return c.kind !== "Retract"; }
+  function statNums() {
+    var applied = 0, saved = 0, found = 0, nlines = 0;
+    var group = showCombined() ? atcFiles() : null;
+    if (group) {
+      group.forEach(function (f) {
+        nlines += f.lines.length;
+        f.cands.forEach(function (c) { if (!isRapidKind(c)) return; found++; if (!f.rejected.has(c.i)) { applied++; saved += c.saved; } });
+      });
+    } else {
+      S.cands.forEach(function (c) { if (!isRapidKind(c)) return; found++; if (!S.rejected.has(c.i)) { applied++; saved += c.saved; } });
+      nlines = S.lines.length;
+    }
+    $("sFound").textContent = found;
+    $("sApplied").textContent = applied;
+    $("sLines").textContent = nlines.toLocaleString();
+  }
+
+  function render() {
+    stats();
+    renderToolNote();
+    var notes = $("notes"); notes.textContent = "";
+    S.notes.forEach(function (n) { notes.appendChild(el("div", "note", n)); });
+    var list = $("list"); list.textContent = "";
+    var has = S.cands.length > 0;
+    ["accAll", "rejAll"].forEach(function (id) { $(id).disabled = !has; });
+    updateSaveState();
+    $("vChanges").textContent = "Changes" + (has ? " (" + S.cands.length + ")" : "");
+    var atcOn = getDetect();
+    if (!atcOn) S.showAtc = false;
+    if (S.showAtc) S.showChanges = false;
+    updateJump();
+    $("vAtc").hidden = !atcOn;
+    $("vText").classList.toggle("on", !S.showChanges && !S.showAtc);
+    $("vChanges").classList.toggle("on", !!S.showChanges);
+    $("vAtc").classList.toggle("on", !!S.showAtc);
+    $("vText").setAttribute("aria-pressed", !S.showChanges && !S.showAtc ? "true" : "false");
+    $("vChanges").setAttribute("aria-pressed", S.showChanges ? "true" : "false");
+    $("vAtc").setAttribute("aria-pressed", S.showAtc ? "true" : "false");
+    $("atcView").hidden = !S.showAtc;
+    if (S.showAtc) { renderAtcView(); $("accAll").hidden = true; $("rejAll").hidden = true; list.hidden = true; $("textView").hidden = true; return; }
+    $("accAll").hidden = !S.showChanges;
+    $("rejAll").hidden = !S.showChanges;
+    list.hidden = !S.showChanges;
+    $("textView").hidden = !!S.showChanges;
+    if (!S.showChanges) return;
+    if (!has) {
+      list.appendChild(el("div", "empty", S.lines.length ? "No rapids to add at this height." : "Load a program to see the moves that can become rapids."));
+      return;
+    }
+    var rows = changeRows();
+    var upto = Math.min(S.shown, rows.length);
+    for (var n = 0; n < upto; n++) list.appendChild(row(rows[n], n > 0 && rows[n].i !== rows[n - 1].i + 1));
+    if (upto < rows.length) {
+      var more = el("div", "more");
+      var b = el("button", "", "Show " + Math.min(PAGE, rows.length - upto) + " more (" + (rows.length - upto) + " left)");
+      b.type = "button";
+      b.addEventListener("click", function () { S.shown += PAGE; render(); });
+      more.appendChild(b); list.appendChild(more);
+    }
+  }
+
+  function changeRows() {
+    var res = build(S.lines, S.cands, S.rejected), byI = {}, rows = [];
+    S.cands.forEach(function (c) { byI[c.i] = c; });
+    for (var i = 0; i < S.lines.length; i++) {
+      if (byI[i]) rows.push({ i: i, c: byI[i] });
+      else if (res[i] !== S.lines[i]) rows.push({ i: i, before: S.lines[i], after: res[i] });
+    }
+    return rows;
+  }
+  function row(item, gap) {
+    if (!item.c) {
+      var ro = el("div", "row ro" + (gap ? " gap" : ""));
+      ro.appendChild(el("div", "chk"));
+      var rb = el("div", "body"), rm = el("div", "meta");
+      rm.appendChild(el("span", "", "Line " + (item.i + 1)));
+      rm.appendChild(el("span", "tag", "Follow-up"));
+      rb.appendChild(rm); rb.appendChild(el("code", "code b", item.before)); rb.appendChild(el("code", "code a", item.after));
+      ro.appendChild(rb);
+      return ro;
+    }
+    var c = item.c;
+    var off = S.rejected.has(c.i);
+    var r = el("div", "row" + (off ? " off" : "") + (gap ? " gap" : ""));
+    var chk = el("div", "chk");
+    var cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = !off; cb.id = "c" + c.i;
+    cb.setAttribute("aria-label", "Apply rapid at line " + (c.i + 1));
+    cb.addEventListener("change", function () {
+      if (cb.checked) S.rejected.delete(c.i); else S.rejected.add(c.i);
+      var lst = $("list"), st = lst.scrollTop;
+      render();
+      lst.scrollTop = st;
+      var again = $("c" + c.i); if (again) again.focus();
+    });
+    chk.appendChild(cb);
+    var body = el("div", "body");
+    var meta = el("div", "meta");
+    meta.appendChild(el("span", "", "Line " + (c.i + 1)));
+    meta.appendChild(el("span", "tag", c.kind));
+    var before = el("code", "code b", c.before);
+    var after = el("code", "code " + (off ? "k" : "a"), off ? "Kept as a feed move" : c.after);
+    body.appendChild(meta); body.appendChild(before); body.appendChild(after);
+    r.appendChild(chk); r.appendChild(body);
+    return r;
+  }
+
+  function outputText(mark) { var f = S.files[S.cur]; return f ? outFor(f, mark) : ""; }
+  // the Text view follows the selected program: an ATC program shows the combined file, any other shows its own output
+  function showCombined() { var c = S.files[S.cur]; return atcFiles().length > 1 && !!(c && c.tc); }
+  function displayText(mark) {
+    if (!showCombined()) return outputText(mark);
+    var t = atcText(mark);
+    if (!mark) return t;
+    return t.split("\n").map(function (ln) {
+      if (ln.charAt(0) === MARK) return ln;
+      return /(?<![A-Za-z])M0*6(?![\d.])/i.test(splitLine(ln)[0]) ? MARK + ln : ln;
+    }).join("\n");
+  }
+  // lines of the shown text that hold an M6 / M06 tool change
+  function m6Lines(tm) {
+    var r = [];
+    tm.split("\n").forEach(function (l, i) { var t = l.charAt(0) === MARK ? l.slice(1) : l; if (M6_RE.test(splitLine(t)[0])) r.push(i); });
+    return r;
+  }
+  function updateJump() { var h = !((S.m6 || []).length && !S.showChanges && !S.showAtc); $("jumpM6").hidden = h; $("prevM6").hidden = h; }
+  function jumpToM6(back) {
+    var a = S.m6 || []; if (!a.length) return;
+    var cur = S.jumpLine === undefined ? -1 : S.jumpLine, next = back ? a[a.length - 1] : a[0], k;
+    if (back) { if (cur >= 0) for (k = a.length - 1; k >= 0; k--) if (a[k] < cur) { next = a[k]; break; } }
+    else for (k = 0; k < a.length; k++) if (a[k] > cur) { next = a[k]; break; }
+    S.jumpLine = next;
+    if ((S.textShown || TEXTPAGE) <= next) S.textShown = next + 1;
+    renderText(displayText(true));
+    var box = $("textView"), ln = box.children[next];
+    if (ln) box.scrollTop += ln.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 2;
+  }
+  $("jumpM6").addEventListener("click", function () { jumpToM6(false); });
+  $("prevM6").addEventListener("click", function () { jumpToM6(true); });
+  function atcRows() {
+    var a = atcFiles();
+    return a.map(function (f, k) {
+      var ls = outFor(f, false).replace(/\s+$/, "").split("\n"), m6 = "", prev = "", ramps = 0;
+      ls.forEach(function (ln, li) {
+        var code = splitLine(ln)[0];
+        if (!m6 && /(?<![A-Za-z])M0*6(?![\d.])/i.test(code)) { m6 = ln.trim(); prev = li > 0 ? ls[li - 1].trim() : (k > 0 ? pickupLine() : ""); }
+        if (/(?<![A-Za-z])S\s*[-+]?(?:\d|\.\d)/i.test(code)) ramps++;
+      });
+      return { pos: k + 1, tool: f.tool, name: f.name, lines: ls.length, m6: m6, prev: prev, ramps: ramps, last: k === a.length - 1 };
+    });
+  }
+  function renderAtcView() {
+    var box = $("atcView"); box.textContent = "";
+    var rows = atcRows();
+    if (rows.length < 2) {
+      box.appendChild(el("div", "empty", rows.length ? "Check at least one more file to build the combined -ATC file." : "Load two or more programs whose names start with the ATC prefix (OP1, OP2 ...) to see the tool-change order."));
+      return;
+    }
+    rows.forEach(function (r) {
+      var row = el("div", "arow"), body = el("div", "");
+      row.appendChild(el("div", "pos", "#" + r.pos + " T" + r.tool));
+      body.appendChild(el("div", "nm", r.name));
+      if (r.m6 && r.prev) body.appendChild(el("code", "pv", r.prev));
+      body.appendChild(r.m6 ? el("code", "m6", r.m6) : el("div", "dt", "No M6 tool-change line in this file"));
+      row.appendChild(body); box.appendChild(row);
+    });
+  }
+  function renderText(t) {
+    var box = $("textView"); box.textContent = "";
+    if (!t) { box.appendChild(el("div", "ln", "Load a program to see the output.")); return; }
+    var ls = t.split("\n"), n = Math.min(ls.length, S.textShown || TEXTPAGE), frag = document.createDocumentFragment();
+    for (var i = 0; i < n; i++) {
+      var ch = ls[i].charAt(0) === MARK, txt = ch ? ls[i].slice(1) : ls[i];
+      frag.appendChild(el("div", "ln" + (ch ? " ch" : "") + (i === S.jumpLine ? " jmp" : ""), txt));
+    }
+    box.appendChild(frag);
+    if (n < ls.length) {
+      var more = el("div", "more");
+      var bt = el("button", "", "Show " + Math.min(TEXTPAGE, ls.length - n) + " more (" + (ls.length - n) + " left)"); bt.type = "button";
+      bt.addEventListener("click", function () { S.textShown = (S.textShown || TEXTPAGE) + TEXTPAGE; renderText(t); });
+      more.appendChild(bt); box.appendChild(more);
+    }
+  }
+  function refreshOut() {
+    var has = S.files.length > 0;
+    var tm = has ? displayText(true) : "";
+    var kbOf = function (x) { return (new Blob([x]).size / 1024).toFixed(1) + " KB"; };
+    var szs = document.querySelectorAll(".sz");
+    Array.prototype.forEach.call(szs, function (s) {
+      var isAtc = s.parentNode.id === "saveAtc";
+      s.textContent = !has ? "" : isAtc ? (atcFiles().length > 1 ? kbOf(atcText()) : "") : kbOf(outputText());
+    });
+    var nm = $("outName");
+    if (!has) nm.hidden = true;
+    else {
+      var combined = showCombined();
+      $("outLbl").textContent = combined ? "Combined file:" : "Output file:";
+      $("outFile").textContent = (combined ? atcBase() : baseOf(S.name)) + ".nc";
+      nm.hidden = false;
+    }
+    S.m6 = has ? m6Lines(tm) : [];
+    S.jumpLine = -1;
+    updateJump();
+    if (!S.showChanges && !S.showAtc) renderText(tm);
+    if (S.showAtc) renderAtcView();
+  }
+  function setStatus(t) { $("status").textContent = t; }
+
+  function parseLines(text) { return text.replace(/\r\n?/g, "\n").replace(/\n$/, "").split("\n"); }
+  var AUTOKEY = "rapidRestore.autosafe", autoSafeV = null;
+  function getAutoSafe() {
+    if (autoSafeV === null) { autoSafeV = false; try { if (localStorage.getItem(AUTOKEY) === "1") autoSafeV = true; } catch (e) {} }
+    return autoSafeV;
+  }
+  function detectSafe(lines) {
+    var mode = null, counts = {}, vals = {};
+    for (var i = 0; i < lines.length; i++) {
+      var ws = words(splitLine(lines[i])[0]), gs = [], zs = [];
+      for (var k = 0; k < ws.length; k++) {
+        if (ws[k].l === "G") gs.push(ws[k].v);
+        else if (ws[k].l === "Z") zs.push(ws[k].v);
+      }
+      if (gs.indexOf(91) >= 0) return null;
+      if (gs.some(function (g) { return g === 53 || g === 28 || g === 30 || g === 10 || g === 92 || g === 4 || (g >= 73 && g <= 89 && g !== 80); })) continue;
+      gs.forEach(function (g) { if (g >= 0 && g <= 3) mode = g; });
+      if (mode === 0 || mode === 1) zs.forEach(function (z) {
+        if (!(z > 0) || Math.abs(z - 15) < 1e-9) return;
+        var key = z.toFixed(4); counts[key] = (counts[key] || 0) + 1; vals[key] = parseFloat(key);
+      });
+    }
+    var best = null;
+    Object.keys(counts).forEach(function (k) {
+      if (best === null || counts[k] > counts[best] || (counts[k] === counts[best] && vals[k] > vals[best])) best = k;
+    });
+    return best === null ? null : vals[best];
+  }
+  function allPosZ(lines) {
+    var seen = {}, vals = [], mode = null;
+    for (var i = 0; i < lines.length; i++) {
+      var ws = words(splitLine(lines[i])[0]), gs = [], zs = [];
+      for (var k = 0; k < ws.length; k++) {
+        if (ws[k].l === "G") gs.push(ws[k].v);
+        else if (ws[k].l === "Z") zs.push(ws[k].v);
+      }
+      if (gs.indexOf(91) >= 0) return [];
+      if (gs.some(function (g) { return g === 53 || g === 28 || g === 30 || g === 10 || g === 92 || g === 4 || (g >= 73 && g <= 89 && g !== 80); })) continue;
+      gs.forEach(function (g) { if (g >= 0 && g <= 3) mode = g; });
+      if (mode !== 0 && mode !== 1) continue;
+      zs.forEach(function (z) { if (!(z > 0)) return; var key = z.toFixed(4); if (!seen[key]) { seen[key] = 1; vals.push(parseFloat(key)); } });
+    }
+    return vals.sort(function (a, b) { return b - a; });
+  }
+  function allZ(lines) {
+    var seen = {}, vals = [];
+    for (var i = 0; i < lines.length; i++) {
+      var ws = words(splitLine(lines[i])[0]);
+      for (var k = 0; k < ws.length; k++) {
+        if (ws[k].l !== "Z" || !(ws[k].v > 0)) continue;
+        var key = ws[k].v.toFixed(4);
+        if (!seen[key]) { seen[key] = 1; vals.push(parseFloat(key)); }
+      }
+    }
+    return vals.sort(function (a, b) { return b - a; });
+  }
+  function topZ(lines) {
+    var cnt = {}, best = null;
+    lines.forEach(function (ln) {
+      words(splitLine(ln)[0]).forEach(function (w) {
+        if (w.l === "Z" && w.v > 0) { var k = w.v.toFixed(4); cnt[k] = (cnt[k] || 0) + 1; }
+      });
+    });
+    Object.keys(cnt).forEach(function (k) {
+      if (best === null || cnt[k] > cnt[best] || (cnt[k] === cnt[best] && parseFloat(k) < parseFloat(best))) best = k;
+    });
+    return best === null ? null : { v: parseFloat(best), n: cnt[best] };
+  }
+  function detectSecondLargest(lines) {
+    var seen = {}, vals = [];
+    for (var i = 0; i < lines.length; i++) {
+      var ws = words(splitLine(lines[i])[0]), gs = [], zs = [];
+      for (var k = 0; k < ws.length; k++) {
+        if (ws[k].l === "G") gs.push(ws[k].v);
+        else if (ws[k].l === "Z") zs.push(ws[k].v);
+      }
+      if (gs.indexOf(91) >= 0) return null;
+      if (gs.some(function (g) { return g === 53 || g === 28 || g === 30 || g === 10 || g === 92 || g === 4; })) continue;
+      zs.forEach(function (z) { if (!(z > 0)) return; var key = z.toFixed(4); if (!seen[key]) { seen[key] = 1; vals.push(parseFloat(key)); } });
+    }
+    vals.sort(function (a, b) { return b - a; });
+    return vals.length >= 2 ? vals[1] : null;
+  }
+  function maxG1Z(lines) {
+    var mode = null, best = null;
+    for (var i = 0; i < lines.length; i++) {
+      var ws = words(splitLine(lines[i])[0]), gs = [], zs = [];
+      for (var k = 0; k < ws.length; k++) {
+        if (ws[k].l === "G") gs.push(ws[k].v);
+        else if (ws[k].l === "Z") zs.push(ws[k].v);
+      }
+      if (gs.indexOf(91) >= 0) return null;
+      if (gs.some(function (g) { return g === 53 || g === 28 || g === 30 || g === 10 || g === 92 || g === 4 || (g >= 73 && g <= 89 && g !== 80); })) continue;
+      gs.forEach(function (g) { if (g >= 0 && g <= 3) mode = g; });
+      if (mode === 1) zs.forEach(function (z) { if (z > 0 && (best === null || z > best)) best = z; });
+    }
+    return best;
+  }
+  function detectSafeOld(lines) {
+    var z = null, mode = false, up = null, counts = {}, vals = {};
+    for (var i = 0; i < lines.length; i++) {
+      var ws = words(splitLine(lines[i])[0]), gs = [], X = false, Z, hasZ = false;
+      for (var k = 0; k < ws.length; k++) {
+        var w = ws[k];
+        if (w.l === "G") gs.push(w.v);
+        else if (w.l === "X" || w.l === "Y") X = true;
+        else if (w.l === "Z") { hasZ = true; Z = w.v; }
+      }
+      if (gs.indexOf(91) >= 0) return null;
+      if (gs.some(function (g) { return g === 53 || g === 28 || g === 30 || g === 10 || g === 92 || g === 4 || (g >= 73 && g <= 89 && g !== 80); })) continue;
+      if (gs.some(function (g) { return g >= 0 && g <= 3; })) mode = true;
+      if (!mode) continue;
+      if (hasZ) {
+        up = (z !== null && Z > z + 1e-9) ? Z : null;
+        z = Z;
+      } else if (X && up !== null && z !== null && Math.abs(up - z) < 1e-9) {
+        var key = z.toFixed(4); counts[key] = (counts[key] || 0) + 1; vals[key] = z; up = null;
+      }
+    }
+    var best = null;
+    Object.keys(counts).forEach(function (k) {
+      if (best === null || counts[k] > counts[best] || (counts[k] === counts[best] && vals[k] > vals[best])) best = k;
+    });
+    return best === null ? null : vals[best];
+  }
+  function autoLocked(f) { return getAutoSafe(); }
+  function baseSafe(f) {
+    if (autoLocked(f)) return (f.auto === null || f.auto === undefined) ? NaN : f.auto;
+    return f.custom && typeof f.manual === "number" && !isNaN(f.manual) ? f.manual : getDefSafe();
+  }
+  var DEFKEY = "rapidRestore.defsafe", defSafeV = null;
+  function getDefSafe() {
+    if (defSafeV === null) { defSafeV = 5; try { var v = parseFloat(localStorage.getItem(DEFKEY)); if (!isNaN(v)) defSafeV = v; } catch (e) {} }
+    return defSafeV;
+  }
+  var RAMPKEY = "rapidRestore.ramp", rampV = null;
+  function getRamp() {
+    if (rampV === null) {
+      rampV = { up: 800, down: 800 };
+      try { var r = JSON.parse(localStorage.getItem(RAMPKEY) || "null"); if (r && r.up >= 0) rampV.up = r.up; if (r && r.down >= 0) rampV.down = r.down; } catch (e) {}
+    }
+    return rampV;
+  }
+  var DETKEY = "rapidRestore.detectatc", detectV = null;
+  function getDetect() {
+    if (detectV === null) { detectV = false; try { if (localStorage.getItem(DETKEY) === "1") detectV = true; } catch (e) {} }
+    return detectV;
+  }
+  var PFXKEY = "rapidRestore.atcprefix", pfxV = null;
+  function getPrefix() {
+    if (pfxV === null) { pfxV = "OP"; try { var p = localStorage.getItem(PFXKEY); if (p !== null) pfxV = p; } catch (e) {} }
+    return pfxV;
+  }
+  function pfxRe(num) {
+    var esc = getPrefix().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp("^" + esc + (num ? "[\\s_-]*(\\d+)" : ""), "i");
+  }
+  function autoAtc(f) {
+    if (!getDetect() || f.sample || !getPrefix() || !pfxRe(false).test(f.name)) return false;
+    f.tc = true;
+    var m = pfxRe(true).exec(f.name), n = m ? parseInt(m[1], 10) : 0;
+    if (n >= 1 && n <= 30) f.tool = n;
+    return true;
+  }
+  function toolDesc(lines) {
+    for (var i = 0; i < Math.min(40, lines.length); i++) {
+      var t = lines[i].trim();
+      if (t.length > 3 && /^\(t\d/i.test(t) && t.charAt(t.length - 1) === ")") {
+        var parts = t.slice(1, -1).split(" - ").map(function (p) { return p.trim(); })
+          .filter(function (p) { return !/^ZMIN/i.test(p); })
+          .map(function (p) { return p.split(/\s+/).filter(function (w) { return w && !/^CR=/i.test(w); }).join(" "); })
+          .filter(function (p) { return p; });
+        if (parts.length) return parts.join(" - ");
+      }
+    }
+    return null;
+  }
+  function addFile(text, name, isSample) {
+    var f = { name: name, lines: parseLines(text), rejected: new Set(), cands: [], notes: [], sample: !!isSample, safe: getDefSafe(), custom: false, tc: false, tool: 1 };
+    if (S.files.length === 1 && S.files[0].sample) S.files = [];
+    f.auto = null; f.g1max = maxG1Z(f.lines); f.zpos = allPosZ(f.lines); f.zall = allZ(f.lines); f.ztop = topZ(f.lines); f.desc = toolDesc(f.lines);
+    if ((f.auto === null || f.auto === undefined) && f.ztop) f.auto = f.ztop.v; f.safe = baseSafe(f);
+    autoAtc(f);
+    S.files.push(f); S.cur = S.files.length - 1;
+    showSafe();
+  }
+  function load(text, name, isSample) { S.files = []; addFile(text, name, isSample); setStatus(""); run(); }
+  function addMany(list) {
+    var arr = Array.prototype.slice.call(list || []);
+    if (!arr.length) return;
+    Promise.all(arr.map(function (f) {
+      return f.text().then(function (t) { return { name: f.name, text: t }; }, function () { return null; });
+    })).then(function (res) {
+      var ok = res.filter(Boolean);
+      ok.forEach(function (r) { addFile(r.text, r.name, false); });
+      if (ok.length < arr.length) setStatus((arr.length - ok.length) + " file(s) could not be read.");
+      else setStatus(ok.length > 1 ? ok.length + " files loaded." : "");
+      run();
+    });
+  }
+  function appliedCount(f) { var n = 0; f.cands.forEach(function (c) { if (!f.rejected.has(c.i)) n++; }); return n; }
+  var NOTICE = [
+    "(WHEN USING FUSION FOR PERSONAL USE, THE FEEDRATE OF RAPID)",
+    "(MOVES IS REDUCED TO MATCH THE FEEDRATE OF CUTTING MOVES,)",
+    "(WHICH CAN INCREASE MACHINING TIME. UNRESTRICTED RAPID MOVES)",
+    "(ARE AVAILABLE WITH A FUSION SUBSCRIPTION.)"
+  ];
+  function normC(s) { return s.replace(/\s+/g, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").trim().toUpperCase(); }
+  function dropNotice(lines) {
+    var set = {}; NOTICE.forEach(function (t) { set[normC(t)] = 1; });
+    return lines.filter(function (ln) { return !set[normC(ln)]; });
+  }
+  var MARK = "\uE000";
+  function outFor(f, mark) {
+    var res = build(f.lines, f.cands, f.rejected);
+    if (mark) res = res.map(function (l, i) { return l !== f.lines[i] ? MARK + l : l; });
+    return dropNotice(res).join("\n");
+  }
+  function baseOf(name) { return (name.replace(/\.[^.]*$/, "") || "program").replace(/[\\\/:*?"<>|]/g, "_") + "-Rapids"; }
+  function setActiveSafe() {
+    var f = S.files[S.cur]; if (!f) return;
+    f.manual = parseFloat($("safe").value); f.custom = true;
+    f.safe = baseSafe(f);
+    if (autoLocked(f)) $("safe").value = isNaN(f.safe) ? "" : fmtZ(f.safe);
+  }
+  function syncDefField() {
+    var rcard = $("retractCard"); if (rcard) rcard.hidden = getAutoSafe();
+    var ds = $("defSafe"), f = S.files[S.cur], zl = $("autoZList");
+    if (zl) {
+      if (getAutoSafe() && f) {
+        zl.hidden = false;
+        zl.textContent = "Z values above 0 in " + f.name + ": ";
+        if (f.zall && f.zall.length) {
+          var cnt = {}, best = null;
+          f.lines.forEach(function (ln) {
+            words(splitLine(ln)[0]).forEach(function (w) {
+              if (w.l === "Z" && w.v > 0) { var k = w.v.toFixed(4); cnt[k] = (cnt[k] || 0) + 1; }
+            });
+          });
+          f.zall.forEach(function (v) { var k = v.toFixed(4); if (best === null || cnt[k] >= cnt[best]) best = k; });
+          f.zall.forEach(function (v, i) {
+            if (i) zl.appendChild(document.createTextNode(", "));
+            var k = v.toFixed(4), s = el("span", k === best ? "zmax" : "", fmtZ(v));
+            if (k === best) s.title = "Appears most often (" + cnt[k] + " times)";
+            zl.appendChild(s);
+          });
+        } else zl.appendChild(document.createTextNode("none found"));
+      } else zl.hidden = true;
+    }
+    if (!ds) return;
+    if (f && autoLocked(f)) { ds.value = (f.auto === null || f.auto === undefined) ? "" : fmtZ(f.auto); ds.disabled = true; }
+    else { ds.value = fmtZ(getDefSafe()); ds.disabled = false; }
+  }
+  function showSafe() {
+    var f = S.files[S.cur];
+    if (f && !isNaN(f.safe)) $("safe").value = fmtZ(f.safe);
+    else if (f && autoLocked(f)) $("safe").value = "";
+    syncDefField();
+    markPresets();
+  }
+  // the open program is highlighted; when it is an ATC program, every ATC-checked program is highlighted with it
+  function isGroupOn(i) { var c = S.files[S.cur]; return i === S.cur || !!(c && c.tc && S.files[i] && S.files[i].tc); }
+  function markRows() {
+    Array.prototype.forEach.call(document.querySelectorAll("#files .frow"), function (r, i) { r.classList.toggle("on", isGroupOn(i)); });
+  }
+  function renderFiles() {
+    var box = $("files"); box.textContent = "";
+    $("fcount").textContent = S.files.length + (S.files.length === 1 ? " file" : " files");
+    if (!S.files.length) box.appendChild(el("div", "fempty", "No files loaded yet."));
+    S.files.forEach(function (f, i) {
+      var r = el("div", "frow" + (isGroupOn(i) ? " on" : ""));
+      var head = el("div", "fhead");
+      var pick = el("button", "fpick"); pick.type = "button";
+      pick.appendChild(el("span", "fn", f.name));
+      pick.appendChild(el("span", "fz", "Z " + (isNaN(f.safe) ? "?" : fmtZ(f.safe))));
+      pick.setAttribute("aria-pressed", i === S.cur ? "true" : "false");
+      pick.addEventListener("click", function () { S.cur = i; syncActive(); showSafe(); S.shown = PAGE; S.textShown = TEXTPAGE; render(); });
+      r.addEventListener("click", function (e) {
+        if (e.target.closest("button, input, select, label, a") || i === S.cur) return;
+        S.cur = i; syncActive(); showSafe(); S.shown = PAGE; S.textShown = TEXTPAGE; render();
+      });
+      var del = el("button", "fdel", "\u00d7"); del.type = "button";
+      del.setAttribute("aria-label", "Remove " + f.name);
+      del.addEventListener("click", function () {
+        S.files.splice(i, 1);
+        if (S.cur >= S.files.length) S.cur = Math.max(0, S.files.length - 1);
+        syncActive(); showSafe(); S.shown = PAGE; S.textShown = TEXTPAGE; render();
+      });
+      head.appendChild(pick); head.appendChild(del); r.appendChild(head);
+      if (f.desc) r.appendChild(el("div", "fdesc", f.desc));
+      var tc = el("div", "ftc");
+      var lab = el("label", "");
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!f.tc;
+      cb.setAttribute("aria-label", "Automatic toolchange for " + f.name);
+      lab.appendChild(cb); lab.appendChild(document.createTextNode("ATC"));
+      var sel = document.createElement("select");
+      sel.setAttribute("aria-label", "Tool number for " + f.name);
+      for (var t = 1; t <= 30; t++) { var op = document.createElement("option"); op.value = String(t); op.textContent = "T" + t; sel.appendChild(op); }
+      sel.value = String(f.tool);
+      sel.hidden = !f.tc || getDetect();
+      cb.addEventListener("change", function () {
+        f.tc = cb.checked;
+        if (f.tc) {
+          var m = getPrefix() ? pfxRe(true).exec(f.name) : null;
+          var num = m ? parseInt(m[1], 10) : 0;
+          if (num >= 1 && num <= 30) { f.tool = num; sel.value = String(num); }
+        }
+        sel.hidden = !f.tc || getDetect();
+        markRows();
+        renderToolNote(); updateSaveState(); statNums();
+      });
+      sel.addEventListener("change", function () { f.tool = parseInt(sel.value, 10); renderToolNote(); });
+      lab.title = "Include this file in the combined -ATC file; files are ordered by tool number, lowest first";
+      var sv = el("button", "fsave primary", "Save .nc"); sv.type = "button";
+      sv.setAttribute("aria-label", "Save " + f.name + " to the save location as " + baseOf(f.name) + ".nc");
+      sv.hidden = f.tc || !(S.desk || S.saveApi);
+      sv.addEventListener("click", function () { saveOneFile(f); });
+      cb.addEventListener("change", function () { sv.hidden = f.tc || !(S.desk || S.saveApi); });
+      tc.appendChild(lab); tc.appendChild(sel); tc.appendChild(sv);
+      r.appendChild(tc); box.appendChild(r);
+    });
+    if (S.files.length > 1) {
+      var wrap = el("div", "flinks"); var clr = el("button", "link", "Clear all files"); clr.type = "button";
+      clr.addEventListener("click", function () { S.files = []; S.cur = 0; syncActive(); setStatus(""); render(); });
+      var all = el("button", "link", "Use this height for all files"); all.type = "button";
+      all.addEventListener("click", function () {
+        var v = parseFloat($("safe").value); if (isNaN(v)) return;
+        S.files.forEach(function (f) { f.manual = v; f.custom = true; f.safe = baseSafe(f); });
+        run();
+        setStatus("Set Z " + fmtZ(v) + " on all " + S.files.length + " files.");
+      });
+      if (!getAutoSafe()) { wrap.appendChild(all); wrap.appendChild(document.createTextNode("  ·  ")); }
+      wrap.appendChild(clr); box.appendChild(wrap);
+    }
+    var sa = $("saveAll");
+    sa.hidden = !(S.files.length > 1 && S.desk);
+    sa.textContent = "Save all as .nc";
+    updateSaveState();
+  }
+  function saveOneFile(f) {
+    var base = baseOf(f.name), text = outFor(f), d = S.desk;
+    if (!d) {
+      if (!S.saveApi) return;
+      S.saveApi.save({ filename: base + ".txt", data: text }).then(
+        function () { setStatus("Saved " + base + ".txt. Rename it to .nc, or use the desktop app to save .nc directly."); },
+        function (e) { if (e && e.code !== "declined") setStatus("The file could not be saved here."); }
+      );
+      return;
+    }
+    var typed = ($("folder").value || "").trim();
+    var folder = typed.replace(/[\\\/]+$/, "") || "~/Desktop";
+    d.fs.mkdir(folder, { recursive: true })
+      .then(function () { return uniquePath(d, folder, base); })
+      .then(function (p) { return d.fs.writeFile(p, text, "utf8").then(function () { setStatus("Saved " + p); }); })
+      .catch(function (err) { setStatus("Could not save: " + (err && err.message ? err.message : err)); });
+  }
+  $("saveAll").addEventListener("click", function () {
+    var todo = S.files.filter(function (f) { return appliedCount(f) > 0; });
+    if (!todo.length) return;
+    var skipped = S.files.length - todo.length;
+    function tail(n) { return n + (n === 1 ? " file" : " files") + (skipped ? " (" + skipped + " with nothing to change skipped)" : ""); }
+    var d = S.desk;
+    if (d) {
+      d.os.platform().then(function (pf) {
+        var typed = ($("folder").value || "").trim();
+        if (pf !== "win32") return typed.replace(/[\\\/]+$/, "") || "~/Desktop";
+        var start = S.folderChosen && typed && typed.charAt(0) !== "~" ? typed : "";
+        if (!start) { try { start = localStorage.getItem(LKEY) || ""; } catch (e) {} }
+        return runPS(d, folderPS(start)).then(function (r) {
+          var p = (r.stdout || "").trim();
+          if (!p) { if (r.code) throw new Error((r.stderr || "").trim() || "The folder window could not open."); return null; }
+          return p;
+        });
+      }).then(function (folder) {
+        if (!folder) { setStatus("Save cancelled."); return; }
+        var chain = Promise.resolve(), saved = 0;
+        todo.forEach(function (f) {
+          chain = chain.then(function () { return uniquePath(d, folder, baseOf(f.name)); })
+            .then(function (p) { return d.fs.writeFile(p, outFor(f), "utf8"); })
+            .then(function () { saved++; });
+        });
+        return chain.then(function () {
+          try { localStorage.setItem(LKEY, folder); } catch (e) {}
+          setStatus("Saved " + tail(saved) + " to " + folder + ".");
+        });
+      }).catch(function (err) { setStatus("Could not save: " + (err && err.message ? err.message : err)); });
+      return;
+    }
+    if (!S.saveApi) return;
+    var i = 0, saved = 0;
+    (function next() {
+      if (i >= todo.length) { setStatus("Saved " + tail(saved) + ". Rename them back to .nc before loading them on the machine."); return; }
+      var f = todo[i++];
+      S.saveApi.save({ filename: baseOf(f.name) + ".txt", data: outFor(f) }).then(
+        function () { saved++; next(); },
+        function () { setStatus("Saved " + saved + " of " + todo.length + " files. The rest could not be saved here; save them one at a time."); }
+      );
+    })();
+  });
+
+  $("file").addEventListener("change", function (e) { addMany(e.target.files); e.target.value = ""; });
+  var drop = $("drop");
+  ["dragenter", "dragover"].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add("over"); }); });
+  ["dragleave", "drop"].forEach(function (ev) { drop.addEventListener(ev, function (e) { drop.classList.remove("over"); }); });
+  drop.addEventListener("drop", function (e) {
+    e.preventDefault();
+    addMany(e.dataTransfer && e.dataTransfer.files);
+  });
+
+  var PKEY = "rapidRestore.presets";
+  var presets = [5];
+  try {
+    var rawP = localStorage.getItem(PKEY);
+    if (rawP) {
+      var arr = JSON.parse(rawP);
+      if (Array.isArray(arr)) presets = arr.filter(function (n) { return typeof n === "number" && isFinite(n); });
+    }
+  } catch (e) {}
+  function storePresets() { try { localStorage.setItem(PKEY, JSON.stringify(presets)); } catch (e) {} }
+  function fmtZ(v) { return Number.isInteger(v) ? v.toFixed(1) : String(v); }
+  function same(a, b) { return Math.abs(a - b) < 1e-9; }
+  function markPresets() {
+    var cur = parseFloat($("safe").value);
+    Array.prototype.forEach.call($("presets").querySelectorAll(".chip"), function (c) {
+      var on = !isNaN(cur) && same(parseFloat(c.getAttribute("data-v")), cur);
+      c.classList.toggle("on", on);
+      c.querySelector(".pick").setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $("savePreset").disabled = isNaN(cur) || presets.some(function (p) { return same(p, cur); });
+  }
+  function renderPresets() {
+    var box = $("presets"); box.textContent = "";
+    if (!presets.length) box.appendChild(el("span", "none", "No presets yet."));
+    presets.slice().sort(function (a, b) { return a - b; }).forEach(function (v) {
+      var chip = el("span", "chip"); chip.setAttribute("data-v", String(v));
+      var pick = el("button", "pick", fmtZ(v)); pick.type = "button";
+      pick.addEventListener("click", function () { $("safe").value = fmtZ(v); setActiveSafe(); run(); markPresets(); });
+      var del = el("button", "del", "×"); del.type = "button";
+      del.setAttribute("aria-label", "Remove preset " + fmtZ(v));
+      del.addEventListener("click", function () {
+        presets = presets.filter(function (p) { return !same(p, v); });
+        storePresets(); renderPresets();
+      });
+      chip.appendChild(pick); chip.appendChild(del); box.appendChild(chip);
+    });
+    markPresets();
+  }
+  $("savePreset").addEventListener("click", function () {
+    var cur = parseFloat($("safe").value);
+    if (isNaN(cur) || presets.some(function (p) { return same(p, cur); })) return;
+    presets.push(cur); storePresets(); renderPresets();
+    setStatus("Saved " + fmtZ(cur) + " as a preset.");
+  });
+
+  var FPKEY = "rapidRestore.fpresets";
+  var fpresets = [];
+  try {
+    var rawF = localStorage.getItem(FPKEY);
+    if (rawF) {
+      var arrF = JSON.parse(rawF);
+      if (Array.isArray(arrF)) fpresets = arrF.filter(function (n) { return typeof n === "number" && isFinite(n) && n > 0; });
+    }
+  } catch (e) {}
+  function storeFPresets() { try { localStorage.setItem(FPKEY, JSON.stringify(fpresets)); } catch (e) {} }
+  function markFPresets() {
+    var cur = parseFloat($("rapidF").value);
+    var has = cur > 0;
+    Array.prototype.forEach.call($("fpresets").querySelectorAll(".chip"), function (c) {
+      var v = c.getAttribute("data-v");
+      var on = v === "" ? !has : (has && same(parseFloat(v), cur));
+      c.classList.toggle("on", on);
+      c.querySelector(".pick").setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    $("saveFPreset").disabled = !has || fpresets.some(function (p) { return same(p, cur); });
+  }
+  function renderFPresets() {
+    var box = $("fpresets"); box.textContent = "";
+    var o = el("span", "chip"); o.setAttribute("data-v", "");
+    var ob = el("button", "pick", "Keep original"); ob.type = "button";
+    ob.addEventListener("click", function () { $("rapidF").value = ""; run(); markFPresets(); });
+    o.appendChild(ob); box.appendChild(o);
+    fpresets.slice().sort(function (a, b) { return a - b; }).forEach(function (v) {
+      var chip = el("span", "chip"); chip.setAttribute("data-v", String(v));
+      var pick = el("button", "pick", String(v)); pick.type = "button";
+      pick.addEventListener("click", function () { $("rapidF").value = String(v); run(); markFPresets(); });
+      var del = el("button", "del", "×"); del.type = "button";
+      del.setAttribute("aria-label", "Remove preset " + v);
+      del.addEventListener("click", function () {
+        fpresets = fpresets.filter(function (p) { return !same(p, v); });
+        storeFPresets(); renderFPresets();
+      });
+      chip.appendChild(pick); chip.appendChild(del); box.appendChild(chip);
+    });
+    markFPresets();
+  }
+  $("saveFPreset").addEventListener("click", function () {
+    var cur = parseFloat($("rapidF").value);
+    if (!(cur > 0) || fpresets.some(function (p) { return same(p, cur); })) return;
+    fpresets.push(cur); storeFPresets(); renderFPresets();
+    setStatus("Saved " + cur + " as a feedrate preset.");
+  });
+
+  var timer;
+  function later() { clearTimeout(timer); timer = setTimeout(run, 250); }
+  $("safe").addEventListener("input", function () { setActiveSafe(); later(); markPresets(); });
+  $("rapidF").addEventListener("input", function () { later(); markFPresets(); });
+
+  $("vText").addEventListener("click", function () { S.showChanges = false; S.showAtc = false; render(); });
+  $("vChanges").addEventListener("click", function () { S.showChanges = true; S.showAtc = false; render(); });
+  $("vAtc").addEventListener("click", function () { S.showAtc = true; S.showChanges = false; render(); });
+  $("accAll").addEventListener("click", function () { S.rejected.clear(); render(); });
+  $("rejAll").addEventListener("click", function () { S.cands.forEach(function (c) { S.rejected.add(c.i); }); render(); });
+
+
+
+  function idb() {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open("rapidRestore", 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("kv"); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function kvGet(k) {
+    return idb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var q = db.transaction("kv").objectStore("kv").get(k);
+        q.onsuccess = function () { res(q.result); };
+        q.onerror = function () { rej(q.error); };
+      });
+    });
+  }
+  function kvSet(k, v) {
+    return idb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var q = db.transaction("kv", "readwrite").objectStore("kv").put(v, k);
+        q.onsuccess = function () { res(); };
+        q.onerror = function () { rej(q.error); };
+      });
+    });
+  }
+  function showDir() { $("dirName").textContent = ""; }
+  function parentOf(p) {
+    var i = Math.max(p.lastIndexOf("/"), p.lastIndexOf("\\"));
+    if (i <= 0) return p;
+    var up = p.slice(0, i);
+    if (/^[A-Za-z]:$/.test(up)) up += "\\";
+    return up;
+  }
+  function joinP(p, n) {
+    var sep = p.indexOf("\\") >= 0 ? "\\" : "/";
+    return p.replace(/[\\\/]+$/, "") + sep + n;
+  }
+  var br = { path: "" };
+  function listDir(path) {
+    S.desk.fs.readdir(path).then(function (entries) {
+      br.path = path; $("bpath").textContent = path;
+      var box = $("blist"); box.textContent = "";
+      var dirs = entries.filter(function (e) { return e.isDirectory && e.name.charAt(0) !== "."; })
+        .sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+      if (!dirs.length) box.appendChild(el("div", "none", "No subfolders here. Use this folder, or go up."));
+      dirs.forEach(function (e) {
+        var b = el("button", "dir", e.name + "  ›"); b.type = "button";
+        b.addEventListener("click", function () { listDir(joinP(path, e.name)); });
+        box.appendChild(b);
+      });
+    }, function (err) { setStatus("Can't open that folder: " + (err && err.message ? err.message : err)); });
+  }
+  function openBrowser() {
+    var d = S.desk; if (!d) return;
+    var typed = ($("folder").value || "").trim() || "~";
+    var start = typed.charAt(0) === "~" ? d.os.homedir().then(function (h) { return h + typed.slice(1); }) : Promise.resolve(typed);
+    start.then(function (p) { $("browser").hidden = false; listDir(p); },
+      function (err) { setStatus("Can't open the folder list: " + (err && err.message ? err.message : err)); });
+  }
+  var LKEY = "rapidRestore.lastdir";
+  function psq(s) { return "'" + String(s).split("'").join("''") + "'"; }
+  function b64utf16(s) {
+    var bin = "";
+    for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); bin += String.fromCharCode(c & 255, c >> 8); }
+    return btoa(bin);
+  }
+  function runPS(d, script) {
+    return d.childProcess.exec("powershell -NoProfile -STA -ExecutionPolicy Bypass -EncodedCommand " + b64utf16(script), { timeout: 600000 });
+  }
+  function savePS(dir, name) {
+    return [
+      "Add-Type -AssemblyName System.Windows.Forms",
+      "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
+      "$f = New-Object System.Windows.Forms.SaveFileDialog",
+      "$f.Title = 'Save converted G-code'",
+      "$f.Filter = 'G-code (*.nc)|*.nc|All files (*.*)|*.*'",
+      "$f.DefaultExt = 'nc'",
+      "$f.AddExtension = $true",
+      "$f.OverwritePrompt = $true",
+      "$f.FileName = " + psq(name),
+      dir ? "$f.InitialDirectory = " + psq(dir) : "",
+      "$o = New-Object System.Windows.Forms.Form",
+      "$o.TopMost = $true",
+      "if ($f.ShowDialog($o) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($f.FileName) }"
+    ].join("\n");
+  }
+  function folderPS(dir) {
+    return [
+      "Add-Type -AssemblyName System.Windows.Forms",
+      "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8",
+      "$f = New-Object System.Windows.Forms.OpenFileDialog",
+      "$f.Title = 'Choose the starting folder for Save As'",
+      "$f.ValidateNames = $false",
+      "$f.CheckFileExists = $false",
+      "$f.CheckPathExists = $true",
+      "$f.FileName = 'Select this folder'",
+      dir ? "$f.InitialDirectory = " + psq(dir) : "",
+      "$o = New-Object System.Windows.Forms.Form",
+      "$o.TopMost = $true",
+      "if ($f.ShowDialog($o) -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write([System.IO.Path]::GetDirectoryName($f.FileName)) }"
+    ].join("\n");
+  }
+  function chooseFolder(p) {
+    $("folder").value = p;
+    S.folderChosen = true;
+    try { localStorage.setItem(FKEY, p); localStorage.setItem("rapidRestore.chosen", "1"); } catch (e) {}
+
+    setStatus("Save as .nc will open in " + p + ".");
+  }
+  function pickFolder() {
+    var d = S.desk; if (!d) return;
+    d.os.platform().then(function (pf) {
+      if (pf !== "win32") { openBrowser(); return; }
+      var typed = ($("folder").value || "").trim();
+      var start = typed && typed.charAt(0) !== "~" ? typed : "";
+      return runPS(d, folderPS(start)).then(function (r) {
+        var p = (r.stdout || "").trim();
+        if (!p) {
+          if (r.code) throw new Error((r.stderr || "").trim() || "The folder window could not open.");
+          return;
+        }
+        chooseFolder(p);
+      });
+    }).catch(function (err) {
+      setStatus("The Windows folder window could not open (" + (err && err.message ? err.message : err) + "). Using the built-in folder list.");
+      openBrowser();
+    });
+  }
+  function initDir() {
+    $("pickFolder").hidden = false;
+    $("pickFolder").addEventListener("click", pickFolder);
+    $("bUp").addEventListener("click", function () { if (br.path) listDir(parentOf(br.path)); });
+    $("bCancel").addEventListener("click", function () { $("browser").hidden = true; });
+    $("bUse").addEventListener("click", function () { $("browser").hidden = true; chooseFolder(br.path); });
+
+  }
+  var FKEY = "rapidRestore.folder";
+  // remember the save location the user types or picks; the first run starts on the Desktop
+  (function () {
+    var fi = $("folder");
+    fi.addEventListener("input", function () { try { localStorage.setItem(FKEY, fi.value.trim()); } catch (e) {} });
+  })();
+  function drawIcon() {
+    var c = document.createElement("canvas"); c.width = c.height = 256;
+    var g = c.getContext("2d");
+    g.fillStyle = "#fb923c"; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = "#1a0f05"; g.font = "bold 132px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("G0", 128, 112); g.fillRect(48, 194, 160, 12);
+    return c.toDataURL("image/png");
+  }
+  function uniquePath(d, folder, base) {
+    var n = 1;
+    function next() {
+      var p = folder + "/" + base + (n > 1 ? " (" + n + ")" : "") + ".nc";
+      return d.fs.exists(p).then(function (e) { if (!e) return p; n++; return next(); });
+    }
+    return next();
+  }
+  function setupDesktop(d) {
+    if (d && d.fs) {
+      S.desk = d;
+      $("saveNc").hidden = false; $("folderField").hidden = false;
+      try { var f = localStorage.getItem(FKEY); if (f) $("folder").value = f; S.folderChosen = localStorage.getItem("rapidRestore.chosen") === "1"; } catch (e) {}
+      initDir();
+      renderFiles();
+      try { d.app.dock.setIcon(drawIcon()).catch(function () {}); } catch (e) {}
+    } else if (d && d.install) {
+      d.install.state().then(function (st) {
+        var canOpen = st === "installed" && d.install.open;
+        if (st !== "available" && !canOpen) return;
+        var b = $("install"); b.hidden = false;
+        b.textContent = canOpen ? "Open desktop app" : "Install desktop app to save .nc";
+        b.addEventListener("click", function () {
+          d.install[canOpen ? "open" : "request"]().then(function (r) {
+            if (r === "installed") setStatus("Installing. Open the app from your apps when it finishes.");
+          }, function () {});
+        });
+      }, function () {});
+    }
+  }
+  function legacySave(d) {
+    var typed = ($("folder").value || "").trim();
+    var folder = typed.replace(/[\\\/]+$/, "") || "~/Desktop";
+    try { localStorage.setItem(FKEY, typed); } catch (e) {}
+    var base = (S.name.replace(/\.[^.]*$/, "") || "program").replace(/[\\\/:*?"<>|]/g, "_") + "-Rapids";
+    var text = outputText();
+    var wantsPicker = typeof window.showSaveFilePicker === "function" && !S.folderChosen;
+    function viaFs() { return d.fs.mkdir(folder, { recursive: true })
+      .then(function () { return uniquePath(d, folder, base); })
+      .then(function (p) { return d.fs.writeFile(p, text, "utf8").then(function () { return p; }); })
+      .then(function (p) {
+        setStatus("Saved " + p);
+      })
+      .catch(function (err) {
+        setStatus("Could not save: " + (err && err.message ? err.message : err) + "");
+      });
+    }
+    if (!wantsPicker) { viaFs(); return; }
+    window.showSaveFilePicker({ id: "rapid-restore", suggestedName: base + ".nc", startIn: S.dir || "downloads", types: [{ description: "G-code", accept: { "text/plain": [".nc"] } }] }).then(
+      function (h) {
+        return h.createWritable().then(function (w) { return w.write(text).then(function () { return w.close(); }); })
+          .then(function () { setStatus("Saved " + h.name); },
+                function (err) { setStatus("Could not save: " + (err && err.message ? err.message : err) + ""); });
+      },
+      function (err) { if (err && err.name === "AbortError") return; viaFs(); }
+    );
+  }
+  (function () {
+    [["rampUp", "up"], ["rampDown", "down"]].forEach(function (p) {
+      var inp = $(p[0]);
+      inp.value = String(getRamp()[p[1]]);
+      inp.addEventListener("input", function () {
+        var v = parseInt(inp.value, 10);
+        if (isNaN(v) || v < 0) return;
+        getRamp()[p[1]] = v;
+        try { localStorage.setItem(RAMPKEY, JSON.stringify(getRamp())); } catch (e) {}
+        renderToolNote();
+      });
+    });
+  })();
+  (function () {
+    var as = $("autoSafe");
+    as.checked = getAutoSafe();
+    var rc0 = $("retractCard"); if (rc0) rc0.hidden = getAutoSafe();
+    as.addEventListener("change", function () {
+      autoSafeV = as.checked;
+      try { localStorage.setItem(AUTOKEY, autoSafeV ? "1" : "0"); } catch (e) {}
+      S.files.forEach(function (f) { f.safe = baseSafe(f); });
+      showSafe(); renderFiles(); run();
+    });
+  })();
+  (function () {
+    var px = $("atcPrefix");
+    px.value = getPrefix();
+    px.addEventListener("input", function () {
+      pfxV = px.value.trim();
+      try { localStorage.setItem(PFXKEY, pfxV); } catch (e) {}
+      if (getDetect()) { S.files.forEach(autoAtc); renderFiles(); renderToolNote(); updateSaveState(); statNums(); }
+    });
+  })();
+  (function () {
+    var dt = $("detAtc");
+    dt.checked = getDetect();
+    dt.addEventListener("change", function () {
+      detectV = dt.checked;
+      try { localStorage.setItem(DETKEY, detectV ? "1" : "0"); } catch (e) {}
+      if (detectV) { S.files.forEach(autoAtc); renderToolNote(); updateSaveState(); statNums(); }
+      renderFiles();
+      render();
+    });
+  })();
+  (function () {
+    var ds = $("defSafe");
+    ds.value = fmtZ(getDefSafe());
+    ds.addEventListener("input", function () {
+      var v = parseFloat(ds.value);
+      if (isNaN(v)) return;
+      defSafeV = v;
+      try { localStorage.setItem(DEFKEY, String(v)); } catch (e) {}
+      S.files.forEach(function (f) { f.safe = baseSafe(f); });
+      showSafe(); markPresets(); later();
+    });
+  })();
+  var HELP = [["Getting started", [["Load programs", "Drop G-code files on the drop area, or click it to browse. You can load several files at once."], ["Select a program", "Click anywhere on a program's card in the Programs list. The stats, the notes and the Output all follow the selected program."], ["What the program does", "It finds feed moves (G1) that should be rapids and changes them to G0, so the machine stops crawling between cuts. Every change is listed in the Changes view, where you can accept or reject it."]]], ["Programs list", [["Z Value", "The safe retract height used for that file. If Auto Z is enabled this will be auto populated."], ["ATC", "Includes these files in the combined program. Programs will be ordered based on the number in the drop down menu (T1 first, T2 2nd etc...). If Detect ATC is enabled then they will automatically be ordered based on the prefix and file name."], ["Tool dropdown (T1, T2 ...)", "Sets the file's tool number, which decides its place in the combined file. It is hidden while Detect ATC is on, because the number then comes from the file name."], ["Save .nc", "Saves that program straight into the Save Location from settings. The file keeps its name with -Rapids added, for example OP1_first-Rapids.nc, and an existing file is never overwritten (a number is added instead). It only appears for programs whose ATC box is unchecked."], ["Use this height for all files", "Gives every loaded file the height currently shown in Retract height. It is hidden while Auto Z is on."], ["Clear all files", "Removes every program from the list."]]], ["Retract height", [["Safe retract height (Z)", "The Z height your program retracts to between cuts. Moves along this height are the ones that become rapids. Each file keeps its own height: select the file, then type a value or pick a preset. This card is hidden while Auto Z is on."], ["Presets", "Click a preset to use it. Press the x on a preset to delete it, or use Save this height as a preset to keep the current value as a preset for future use."]]], ["Stats and notes", [["Rapids found", "How many move groups in the selected program can become rapids. Each move group can consist of multiple lines."], ["Applied", "How many of those are currently accepted. Rejected changes are not counted."], ["Lines", "How many lines the program has."], ["Warning notes", "Amber boxes that point out things that can affect the result, such as incremental mode (G91) or a safe height that no move reaches."], ["Automatic toolchange note", "Shows the order of the files in the combined -ATC file."], ["Selected ATC program", "When the selected program has its ATC box checked, the stats and the Output cover the whole combined file. For any other program they cover only that program."]]], ["Output", [["Text", "The program as it will be saved. Lines the program changed are highlighted with the accent color."], ["Changes", "Lists every change, with the original line above and the new line below. Changes on neighboring lines are grouped. Untick a change to keep that group as it was (it stays a feed move). Accept all and Reject all tick or untick every change."], ["Change types", "Traverse: a feed move along the safe height. Clearance Height: the Z lift from the safe height up to the highest Z in the file. Retract: a Z move up to the safe height. Follow-up: the line after a rapid. It is restored to a G1."], ["ATC", "Only appears when Detect ATC is on. Lists the programs in the order they are joined, with each program's M6 tool change line and the line before it."], ["Save as .nc", "Saves the selected program with a Save As window. The suggested name is the original name with -Rapids added."], ["Save combined .nc", "Saves all ATC programs as one file named after the first program with -ATC added. It only appears while a program with its ATC box checked is selected."], ["Save all as .nc", "Saves every program that has changes, each as its own -Rapids file."], ["Combining files", "In the combined file, M30 becomes M05 in every program except the last, each M05 is followed by G04 and the Spindle Ramp Down time, then 3 empty lines, and each S (spindle speed) line is followed by G04 and the Spindle Ramp Up time."]]], ["Settings", [["Default Safe Retract Height", "The height new files start with. A height you choose for a single file overrides it for that file. While Auto Z is on it shows the detected height instead."], ["Auto Z", "Uses the most common Z value above 0 in each file as that file's safe retract height. If two values are equally common, the lower one is used. While it is on, the Retract height card is hidden. When it is off, the safe retract height is used."], ["Detect ATC", "Automatically checks the ATC box for files whose name starts with the ATC Prefix followed by a number, such as OP1_first.nc, and orders them by that number. Turn it off to set tool numbers yourself with the dropdown."], ["ATC Prefix", "The letters a file name must start with to be detected as an ATC program. The default is OP."], ["Save Location", "The folder the Save .nc buttons write to. It is available in the desktop app."], ["Feedrate on Rapids", "Sets an F value on every accepted rapid. Leave it empty (Keep original) to leave feedrates alone. Press Save this feedrate as a preset to keep a value as a chip."], ["Spindle Ramp Up Time (ms)", "The G04 pause added after each S line in the combined file."], ["Spindle Ramp Down Time (ms)", "The G04 pause added after each M05 in the combined file."], ]], ["What is never changed", [["Left alone", "G28, G30 and G53 machine moves, canned cycles, moves in incremental mode (G91), moves that use A, B or C axes, and the Fusion personal-use comment lines, which are removed from the output."]]]];
+  (function () {
+    var hb = $("helpBtn"), back = $("helpBack"), body = $("helpBody"), built = false;
+    function build() {
+      HELP.forEach(function (sec) {
+        body.appendChild(el("h3", "", sec[0]));
+        var dl = document.createElement("dl");
+        sec[1].forEach(function (it) {
+          var dt = el("dt", "", it[0]);
+          if (sec[0] === "Programs list" && it[0] === "ATC") {
+            dt.appendChild(document.createTextNode(" "));
+            var ex = el("span", "hex"), cbx = document.createElement("input");
+            cbx.type = "checkbox"; cbx.checked = true; cbx.tabIndex = -1; ex.setAttribute("aria-hidden", "true");
+            ex.appendChild(cbx); ex.appendChild(document.createTextNode("ATC")); dt.appendChild(ex);
+          }
+          if (it[0] === "Z Value") { dt.appendChild(document.createTextNode(" ")); dt.appendChild(el("span", "fz", "Z 5.0")); }
+          dl.appendChild(dt); dl.appendChild(el("dd", "", it[1]));
+        });
+        body.appendChild(dl);
+      });
+      built = true;
+    }
+    function setHelp(o) {
+      if (o && !built) build();
+      back.hidden = !o;
+      if (o) { body.scrollTop = 0; $("helpClose").focus(); } else hb.focus();
+    }
+    hb.addEventListener("click", function () { setHelp(true); });
+    $("helpClose").addEventListener("click", function () { setHelp(false); });
+    back.addEventListener("pointerdown", function (e) { if (e.target === back) setHelp(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !back.hidden) setHelp(false); });
+  })();
+  // Manual Tool Change settings: saved in this browser and restored on the next open
+  (function () {
+    var cb = $("manualTC");
+    function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function showMtc() { $("pickupField").hidden = !cb.checked; $("signalField").hidden = !cb.checked; }
+    cb.checked = load("rapidRestore.manualtc") === "1";
+    showMtc();
+    $("pickupLoc").value = load("rapidRestore.pickuploc") || "";
+    $("signalG").value = load("rapidRestore.signalg") || "";
+    cb.addEventListener("change", function () { save("rapidRestore.manualtc", cb.checked ? "1" : "0"); showMtc(); refreshOut(); });
+    $("pickupLoc").addEventListener("input", function () { save("rapidRestore.pickuploc", $("pickupLoc").value); refreshOut(); });
+    $("signalG").addEventListener("input", function () { save("rapidRestore.signalg", $("signalG").value); });
+  })();
+  (function () {
+    var g = $("gear"), m = $("smenu");
+    function setOpen(o) { m.hidden = !o; g.setAttribute("aria-expanded", o ? "true" : "false"); }
+    g.addEventListener("click", function (e) { e.stopPropagation(); setOpen(m.hidden); });
+    document.addEventListener("pointerdown", function (e) { if (!m.hidden && !m.contains(e.target) && !g.contains(e.target)) setOpen(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !m.hidden) { setOpen(false); g.focus(); } });
+  })();
+  $("saveAtc").addEventListener("click", function () {
+    if (atcFiles().length < 2) return;
+    var base = atcBase(), text = atcText(), d = S.desk;
+    if (!d) {
+      if (!S.saveApi) return;
+      S.saveApi.save({ filename: base + ".nc", data: text }).then(
+        function () { setStatus("Saved " + base + ".nc"); },
+        function (err) {
+          if (err && err.code === "declined") return;
+          S.saveApi.save({ filename: base + ".txt", data: text }).then(
+            function () { setStatus("This view can't save .nc files, so it was saved as " + base + ".txt. Rename it to .nc, or use the desktop app to save .nc directly."); },
+            function (e2) { if (e2 && e2.code !== "declined") setStatus("The file could not be saved here."); }
+          );
+        }
+      );
+      return;
+    }
+    d.os.platform().then(function (pf) {
+      var typed = ($("folder").value || "").trim();
+      if (pf !== "win32") {
+        var folder = typed.replace(/[\\\/]+$/, "") || "~/Desktop";
+        return d.fs.mkdir(folder, { recursive: true }).then(function () { return uniquePath(d, folder, base); })
+          .then(function (p) { return d.fs.writeFile(p, text, "utf8").then(function () { setStatus("Saved " + p); }); });
+      }
+      var start = S.folderChosen && typed && typed.charAt(0) !== "~" ? typed : "";
+      if (!start) { try { start = localStorage.getItem(LKEY) || ""; } catch (e) {} }
+      return runPS(d, savePS(start, base + ".nc")).then(function (r) {
+        var p = (r.stdout || "").trim();
+        if (!p) {
+          if (r.code) throw new Error((r.stderr || "").trim() || "The Save As window could not open.");
+          setStatus("Save cancelled."); return;
+        }
+        return d.fs.writeFile(p, text, "utf8").then(function () {
+          try { localStorage.setItem(LKEY, parentOf(p)); } catch (e) {}
+          setStatus("Saved " + p);
+        });
+      });
+    }).catch(function (err) { setStatus("Could not save: " + (err && err.message ? err.message : err)); });
+  });
+  $("saveNc").addEventListener("click", function () {
+    var d = S.desk; if (!d) return;
+    var base = (S.name.replace(/\.[^.]*$/, "") || "program").replace(/[\\\/:*?"<>|]/g, "_") + "-Rapids";
+    var text = outputText();
+    d.os.platform().then(function (pf) {
+      if (pf !== "win32") { legacySave(d); return; }
+      var typed = ($("folder").value || "").trim();
+      var start = S.folderChosen && typed && typed.charAt(0) !== "~" ? typed : "";
+      if (!start) { try { start = localStorage.getItem(LKEY) || ""; } catch (e) {} }
+      return runPS(d, savePS(start, base + ".nc")).then(function (r) {
+        var p = (r.stdout || "").trim();
+        if (!p) {
+          if (r.code) throw new Error((r.stderr || "").trim() || "The Save As window could not open.");
+          setStatus("Save cancelled.");
+          return;
+        }
+        return d.fs.writeFile(p, text, "utf8").then(
+          function () { try { localStorage.setItem(LKEY, parentOf(p)); } catch (e) {} setStatus("Saved " + p); },
+          function (err) { setStatus("Could not save to " + p + ": " + (err && err.message ? err.message : err) + ""); }
+        );
+      });
+    }).catch(function (err) {
+      setStatus("The Windows Save As window could not open (" + (err && err.message ? err.message : err) + "). Saving to the folder instead.");
+      legacySave(d);
+    });
+  });
+
+  if (window.claude && window.claude.use) {
+    window.claude.use("downloads").then(function (d) {
+      if (d) { S.saveApi = d; renderFiles(); }
+    }, function () {});
+    window.claude.use("desktop").then(setupDesktop, function () {});
+  }
+
+  var ACCENTS = [["Red", 2], ["Red-orange", 16], ["Orange", 30], ["Yellow-orange", 44], ["Yellow", 56], ["Yellow-green", 84],
+    ["Green", 130], ["Blue-green", 174], ["Blue", 212], ["Blue-violet", 246], ["Violet", 274], ["Red-violet", 326]]
+    .map(function (w) { return { id: w[0].toLowerCase(), name: w[0], h: w[1] }; });
+  ACCENTS.push(
+    { id: "white", name: "White", fixed: { d: { fill: "#ffffff", fg: "#111827", ink: "#ffffff", tint: "#1c1c1c", sel: "#262626", edge: "#ffffff" },
+      l: { fill: "#ffffff", fg: "#111827", ink: "#4b5563", tint: "#f3f4f6", sel: "#eceef1", edge: "#9ca3af" } } },
+    { id: "light-grey", name: "Light grey", fixed: { d: { fill: "#d1d5db", fg: "#111827", ink: "#d1d5db", tint: "#181b20", sel: "#20242a", edge: "#d1d5db" },
+      l: { fill: "#d1d5db", fg: "#111827", ink: "#4b5563", tint: "#f3f4f6", sel: "#eceef1", edge: "#9ca3af" } } },
+    { id: "charcoal", name: "Charcoal grey", fixed: { d: { fill: "#4b5563", fg: "#ffffff", ink: "#aab2bd", tint: "#14181d", sel: "#1b2128", edge: "#6b7685" },
+      l: { fill: "#374151", fg: "#ffffff", ink: "#374151", tint: "#eef0f3", sel: "#e5e7eb", edge: "#374151" } } });
+  var DEF_ACCENT = "orange";
+  var BGS = [{ id: "default", name: "Default" }].concat(ACCENTS.filter(function (a) { return !a.fixed; }), ACCENTS.filter(function (a) { return a.fixed; }));
+  var BG_NEUTRAL = {
+    white: { l: ["#ffffff", "#f5f6f8", "#e5e7eb"], d: ["#262a31", "#343943", "#4b5160"] },
+    "light-grey": { l: ["#e5e7eb", "#f3f4f6", "#d1d5db"], d: ["#1f2227", "#2a2e35", "#3a404a"] },
+    charcoal: { l: ["#c4c8ce", "#e5e7eb", "#a8adb5"], d: ["#121417", "#1b1e23", "#2c313a"] }
+  };
+  function bgFor(b, dark) {
+    var o;
+    if (b.id === "default") o = dark ? ["#000000", "#171d25", "#2a323d", "#232b35"] : ["#f5f6f8", "#ffffff", "#e5e7eb", "#eef0f3"];
+    else if (BG_NEUTRAL[b.id]) { var n = BG_NEUTRAL[b.id][dark ? "d" : "l"]; o = [n[0], n[1], n[2], n[2]]; }
+    else if (dark) o = [hsl2hex(b.h, 55, 9), hsl2hex(b.h, 45, 15), hsl2hex(b.h, 35, 24), hsl2hex(b.h, 35, 20)];
+    else o = [hsl2hex(b.h, 60, 90), hsl2hex(b.h, 80, 97), hsl2hex(b.h, 35, 80), hsl2hex(b.h, 40, 86)];
+    return { bg: o[0], surface: o[1], line: o[2], divider: o[3] };
+  }
+  function hsl2hex(h, s, l) {
+    s /= 100; l /= 100;
+    var a = s * Math.min(l, 1 - l);
+    function f(n) {
+      var k = (n + h / 30) % 12;
+      var v = l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+      var x = Math.round(255 * v);
+      return (x < 16 ? "0" : "") + x.toString(16);
+    }
+    return "#" + f(0) + f(8) + f(4);
+  }
+  function lum(hex) {
+    var c = [1, 3, 5].map(function (i) {
+      var v = parseInt(hex.substr(i, 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function bestFg(fill) { return contrast(fill, "#ffffff") >= contrast(fill, "#1a0f05") ? "#ffffff" : "#1a0f05"; }
+  function accentFor(a, dark) {
+    if (a.fixed) return a.fixed[dark ? "d" : "l"];
+    var surfs = dark ? ["#000000", "#171d25"] : ["#f5f6f8", "#ffffff"];
+    var s = dark ? 85 : 78, l = dark ? 64 : 46, fill = hsl2hex(a.h, s, l), il = l, ink = fill;
+    for (var i = 0; i < 45; i++) {
+      ink = hsl2hex(a.h, s, il);
+      if (surfs.every(function (b) { return contrast(ink, b) >= 4.5; })) break;
+      il += dark ? 2 : -2;
+      if (il < 8 || il > 96) break;
+    }
+    return { fill: fill, fg: bestFg(fill), ink: ink, edge: fill,
+      tint: dark ? hsl2hex(a.h, 55, 10) : hsl2hex(a.h, 100, 95), sel: dark ? hsl2hex(a.h, 45, 11) : hsl2hex(a.h, 100, 96) };
+  }
+  var LOOK = { mode: "match", accent: DEF_ACCENT, bg: "default" };
+  try {
+    var lk = JSON.parse(localStorage.getItem("rapidRestore.look") || "null");
+    if (lk && ["match", "light", "dark"].indexOf(lk.mode) >= 0) LOOK.mode = lk.mode;
+    if (lk && ACCENTS.some(function (a) { return a.id === lk.accent; })) LOOK.accent = lk.accent;
+    if (lk && BGS.some(function (b) { return b.id === lk.bg; })) LOOK.bg = lk.bg;
+  } catch (e) {}
+  var rootEl = document.documentElement;
+  var hostTheme = rootEl.getAttribute("data-theme");
+  function saveLook() { try { localStorage.setItem("rapidRestore.look", JSON.stringify(LOOK)); } catch (e) {} }
+  function isDark() {
+    var th = rootEl.getAttribute("data-theme");
+    if (th === "dark") return true;
+    if (th === "light") return false;
+    return !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  }
+  function applyAccent() {
+    var props = ["--accent", "--accent-fg", "--accent-ink", "--tint", "--sel", "--accent-edge"];
+    if (LOOK.accent === DEF_ACCENT) props.forEach(function (p) { rootEl.style.removeProperty(p); });
+    else {
+      var a = ACCENTS.filter(function (x) { return x.id === LOOK.accent; })[0], v = accentFor(a, isDark());
+      rootEl.style.setProperty("--accent", v.fill); rootEl.style.setProperty("--accent-fg", v.fg);
+      rootEl.style.setProperty("--accent-ink", v.ink); rootEl.style.setProperty("--tint", v.tint); rootEl.style.setProperty("--sel", v.sel); rootEl.style.setProperty("--accent-edge", v.edge);
+    }
+    var bp = ["--surface", "--line", "--divider", "--field", "--chip-line", "--seg", "--seg-on"];
+    if (LOOK.bg === "default") bp.forEach(function (p) { rootEl.style.removeProperty(p); });
+    else {
+      var g = bgFor(BGS.filter(function (x) { return x.id === LOOK.bg; })[0], isDark()), dk = isDark();
+      rootEl.style.setProperty("--surface", g.surface);
+      rootEl.style.setProperty("--line", g.line); rootEl.style.setProperty("--divider", g.divider);
+      rootEl.style.setProperty("--field", dk ? g.bg : g.surface); rootEl.style.setProperty("--chip-line", g.line);
+      rootEl.style.setProperty("--seg", dk ? g.bg : g.divider); rootEl.style.setProperty("--seg-on", dk ? g.line : g.surface);
+    }
+    renderSwatches();
+  }
+  function renderSwatches() {
+    var dark = isDark(), box = $("swatches"); box.textContent = "";
+    ACCENTS.forEach(function (a) {
+      var b = el("button", "sw" + (a.id === LOOK.accent ? " on" : "")); b.type = "button";
+      b.style.background = a.id === DEF_ACCENT ? (dark ? "#fb923c" : "#f97316") : accentFor(a, dark).fill;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", a.id === LOOK.accent ? "true" : "false");
+      b.setAttribute("aria-label", a.name); b.title = a.name;
+      b.addEventListener("click", function () { LOOK.accent = a.id; saveLook(); applyAccent(); });
+      box.appendChild(b);
+    });
+    var bx = $("bgSwatches"); bx.textContent = "";
+    BGS.forEach(function (g) {
+      var c = bgFor(g, dark);
+      var b = el("button", "sw" + (g.id === LOOK.bg ? " on" : "")); b.type = "button";
+      b.style.background = c.surface; if (g.id !== LOOK.bg) b.style.boxShadow = "0 0 0 1px " + c.line;
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", g.id === LOOK.bg ? "true" : "false");
+      b.setAttribute("aria-label", g.name); b.title = g.name;
+      b.addEventListener("click", function () { LOOK.bg = g.id; saveLook(); applyAccent(); });
+      bx.appendChild(b);
+    });
+  }
+  function renderLook() {
+    Array.prototype.forEach.call($("mode").querySelectorAll("button"), function (b) {
+      var on = b.getAttribute("data-m") === LOOK.mode;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
+  function applyLook() {
+    if (LOOK.mode === "match") {
+      if (hostTheme) rootEl.setAttribute("data-theme", hostTheme); else rootEl.removeAttribute("data-theme");
+    } else rootEl.setAttribute("data-theme", LOOK.mode);
+    renderLook();
+    applyAccent();
+  }
+  Array.prototype.forEach.call($("mode").querySelectorAll("button"), function (b) {
+    b.addEventListener("click", function () { LOOK.mode = b.getAttribute("data-m"); saveLook(); applyLook(); });
+  });
+  try { new MutationObserver(applyAccent).observe(rootEl, { attributes: true, attributeFilter: ["data-theme"] }); } catch (e) {}
+  try { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyAccent); } catch (e) {}
+  applyLook();
+
+  renderPresets();
+  renderFPresets();
+  S.files = []; S.cur = 0; syncActive(); setStatus(""); render();
+})();
+</script>

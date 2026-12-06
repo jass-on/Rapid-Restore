@@ -17,3 +17,7 @@ The ATC functions are still in testing.
 ## License
 
 Rapid Restore is free software, licensed under the [GNU General Public License v3.0](LICENSE).
+
+## Web version
+
+A browser version lives in `docs/index.html`. With GitHub Pages enabled (Settings > Pages > Deploy from branch `main`, folder `/docs`) it opens at https://jass-on.github.io/Rapid-Restore/
