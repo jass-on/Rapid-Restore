@@ -1048,12 +1048,14 @@ impl eframe::App for App {
 
                     ui.checkbox(&mut s.manual_tc, "Manual Tool Change");
                     ui.add_space(12.0);
-                    ui.label("Tool Pickup Location");
-                    ui.add(egui::TextEdit::singleline(&mut s.pickup_loc).desired_width(f32::INFINITY));
-                    ui.add_space(12.0);
-                    ui.label("Signal G-code");
-                    ui.add(egui::TextEdit::singleline(&mut s.signal_gcode).desired_width(f32::INFINITY));
-                    ui.add_space(12.0);
+                    if s.manual_tc {
+                        ui.label("Tool Pickup Location");
+                        ui.add(egui::TextEdit::singleline(&mut s.pickup_loc).desired_width(f32::INFINITY));
+                        ui.add_space(12.0);
+                        ui.label("Signal G-code");
+                        ui.add(egui::TextEdit::singleline(&mut s.signal_gcode).desired_width(f32::INFINITY));
+                        ui.add_space(12.0);
+                    }
 
                     ui.label(RichText::new("Accent color").strong());
                     ui.horizontal_wrapped(|ui| {
