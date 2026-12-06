@@ -101,6 +101,10 @@ fn find_codes(code: &str, letter: char, pred: &dyn Fn(&str) -> bool) -> Vec<(usi
 fn chars_slice(code: &str, a: usize, b: usize) -> String { code.chars().skip(a).take(b - a).collect() }
 
 fn is_g_motion(d: &str) -> bool { let t = d.trim_start_matches('0'); t.is_empty() || t == "1" || t == "2" || t == "3" }
+/// True when the line has an M6 / M06 tool change in its code (comments ignored).
+pub fn has_m6(line: &str) -> bool {
+    !find_codes(split_line(line).0, 'M', &|d| is_zeros_then(d, "6")).is_empty()
+}
 fn is_zeros_then(d: &str, suffix: &str) -> bool { d.trim_start_matches('0') == suffix }
 
 fn find_f(code: &str) -> Option<(usize, usize)> {

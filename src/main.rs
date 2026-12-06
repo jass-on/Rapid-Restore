@@ -178,6 +178,9 @@ struct App {
     atc_rows: Vec<AtcRow>,
     show_settings: bool,
     show_help: bool,
+    m6_lines: Vec<usize>,
+    jump_line: Option<usize>,
+    scroll_to: Option<usize>,
     status: String,
     fpreset_text: String,
     out_lines: Vec<(String, bool, bool)>,
@@ -195,7 +198,7 @@ impl App {
         set_pal(p);
         apply_theme(&cc.egui_ctx, &p, s.dark);
         let themed = Some((s.dark, s.accent.clone(), s.bg.clone()));
-        let mut a = App { e: Engine::new(s), show_changes: false, show_atc: false, atc_rows: vec![], show_settings: false, show_help: false, status: String::new(),
+        let mut a = App { e: Engine::new(s), show_changes: false, show_atc: false, atc_rows: vec![], show_settings: false, show_help: false, m6_lines: vec![], jump_line: None, scroll_to: None, status: String::new(),
             fpreset_text: String::new(), out_lines: vec![], rows: vec![], single_bytes: 0, comb_bytes: 0, cache_dirty: true, themed };
         a.e.recompute();
         a
@@ -218,7 +221,7 @@ impl App {
     }
     fn rebuild_cache(&mut self) {
         if self.e.files.is_empty() {
-            self.out_lines.clear(); self.rows.clear(); self.single_bytes = 0; self.comb_bytes = 0; self.cache_dirty = false;
+            self.out_lines.clear(); self.m6_lines.clear(); self.jump_line = None; self.rows.clear(); self.single_bytes = 0; self.comb_bytes = 0; self.cache_dirty = false;
             return;
         }
         let single = self.e.out_for(self.e.cur);
@@ -232,6 +235,10 @@ impl App {
             let rapid = words(split_line(&l).0).iter().any(|&(c, v)| c == 'G' && v == 0.0);
             (l, rapid, changed)
         }).collect();
+        self.m6_lines = self.out_lines.iter().enumerate()
+            .filter(|(_, t)| has_m6(&t.0))
+            .map(|(i, _)| i).collect();
+        self.jump_line = None;
         self.cache_dirty = false;
     }
     fn save_text(&mut self, base: String, text: String) {
@@ -766,6 +773,13 @@ impl eframe::App for App {
                                     if ui.selectable_label(self.show_changes && !self.show_atc, "Changes").clicked() { self.show_changes = true; self.show_atc = false; }
                                     if ui.selectable_label(!self.show_changes && !self.show_atc, "Text").clicked() { self.show_changes = false; self.show_atc = false; }
                                 });
+                                if !self.show_changes && !self.show_atc && has_file && !self.m6_lines.is_empty()
+                                    && ui.small_button("Next M6").on_hover_text("Jump to the next M6 / M06 tool change").clicked() {
+                                    let cur = self.jump_line.map_or(-1, |l| l as i64);
+                                    let next = self.m6_lines.iter().copied().find(|&l| l as i64 > cur).unwrap_or(self.m6_lines[0]);
+                                    self.jump_line = Some(next);
+                                    self.scroll_to = Some(next);
+                                }
                                 if self.show_changes && !self.show_atc && has_file {
                                     if ui.small_button("Reject all").clicked() { reject_all = true; }
                                     if ui.small_button("Accept all").clicked() { accept_all = true; }
@@ -877,8 +891,10 @@ impl eframe::App for App {
                         } else {
                             let row_h = 20.0;
                             let total = self.out_lines.len();
-                            egui::ScrollArea::vertical().id_salt("text").auto_shrink([false, false])
-                                .show_rows(ui, row_h, total, |ui, range| {
+                            let mut sa = egui::ScrollArea::vertical().id_salt("text").auto_shrink([false, false]);
+                            if let Some(r) = self.scroll_to.take() { sa = sa.vertical_scroll_offset((r as f32 * row_h - 120.0).max(0.0)); }
+                            let jump = self.jump_line;
+                            sa.show_rows(ui, row_h, total, |ui, range| {
                                     ui.spacing_mut().item_spacing.y = 0.0;
                                     for idx in range {
                                         let (txt, _, ch) = &self.out_lines[idx];
@@ -886,6 +902,9 @@ impl eframe::App for App {
                                         if *ch {
                                             ui.painter().rect_filled(rect, 0.0, pal().accent.gamma_multiply(0.2));
                                             ui.painter().rect_filled(Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())), 0.0, pal().accent_edge);
+                                        }
+                                        if jump == Some(idx) {
+                                            ui.painter().rect_stroke(rect.shrink(1.0), 0.0, Stroke::new(2.0, pal().accent_edge));
                                         }
                                         ui.painter().text(rect.left_center() + Vec2::new(16.0, 0.0), Align2::LEFT_CENTER, txt,
                                             FontId::monospace(13.0), if *ch { pal().text } else { pal().code });
