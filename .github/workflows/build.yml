@@ -1,0 +1,12 @@
+name: Build Windows exe
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release --bin rapid-restore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rapid-restore-windows
+          path: target/release/rapid-restore.exe
