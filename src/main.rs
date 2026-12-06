@@ -522,6 +522,9 @@ impl eframe::App for App {
                             let fr = egui::Frame::none()
                                 .fill(if sel { pal().selected } else { Color32::TRANSPARENT })
                                 .inner_margin(Margin::symmetric(16.0, 12.0));
+                            // whole card selects the program; registered before the child widgets so they keep their own clicks
+                            let rid = ui.id().with(("frow", i));
+                            let bg = ui.ctx().data(|d| d.get_temp::<Rect>(rid)).map(|pr| ui.interact(pr, rid, Sense::click()));
                             let resp = fr.show(ui, |ui| {
                                 ui.set_width(ui.available_width());
                                 ui.horizontal(|ui| {
@@ -561,6 +564,8 @@ impl eframe::App for App {
                                 });
                             });
                             let r = resp.response.rect;
+                            ui.ctx().data_mut(|d| d.insert_temp(rid, r));
+                            if let Some(b) = bg { if b.clicked() { select = Some(i); } if b.hovered() { ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); } }
                             if sel { ui.painter().rect_filled(Rect::from_min_size(r.min, Vec2::new(3.0, r.height())), 0.0, pal().accent_edge); }
                             ui.painter().hline(r.x_range(), r.bottom(), Stroke::new(1.0, pal().divider));
                         }
