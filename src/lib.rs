@@ -726,8 +726,7 @@ impl Engine {
         let a = self.atc_files();
         if a.len() > 1 {
             let order: Vec<String> = a.iter().map(|&i| format!("T{} {}", self.files[i].tool, self.files[i].name)).collect();
-            format!("Automatic toolchange: {} files will be joined into one new file named {}, in this order: {}. Each file's G-code is added to the end of the one before it. M30 becomes M05 in every file except the last, and each M05 is followed by G04 P{} and then 3 empty lines. Each S (spindle speed) line is followed by G04 P{}.",
-                    a.len(), self.atc_base(), order.join("  ->  "), self.s.ramp_down, self.s.ramp_up)
+            format!("Automatic toolchange: {}.nc  \u{2014}  {}", self.atc_base(), order.join("  ->  "))
         } else if a.len() == 1 { "Automatic toolchange: check at least one more file to build the combined -ATC file.".into() }
         else { String::new() }
     }
