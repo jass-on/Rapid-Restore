@@ -709,7 +709,6 @@ impl eframe::App for App {
                                     else { "Check at least one more file to build the combined -ATC file." };
                                 ui.horizontal(|ui| { ui.add_space(16.0); ui.label(RichText::new(msg).color(pal().muted)); });
                             } else {
-                                let (rd, ru) = (self.e.s.ramp_down, self.e.s.ramp_up);
                                 egui::ScrollArea::vertical().id_salt("atc").auto_shrink([false, false]).show(ui, |ui| {
                                     for (k, r) in self.atc_rows.iter().enumerate() {
                                         if k > 0 { ui.painter().hline(ui.max_rect().x_range(), ui.cursor().top(), Stroke::new(1.0, pal().divider)); }
@@ -719,10 +718,6 @@ impl eframe::App for App {
                                             ui.allocate_ui(Vec2::new(64.0, 18.0), |ui| ui.label(RichText::new(format!("#{} T{}", r.pos, r.tool)).monospace().size(12.0).color(pal().accent_ink)));
                                             ui.vertical(|ui| {
                                                 ui.label(RichText::new(&r.name).monospace().size(13.0).strong().color(pal().text));
-                                                let mut d = format!("{} lines", r.lines);
-                                                if r.last { d += " · M30 kept (end of program)"; } else { d += &format!(" · M30 becomes M05, then G04 P{} and 3 empty lines", rd); }
-                                                if r.ramps > 0 { d += &format!(" · {} S line{} get G04 P{}", r.ramps, if r.ramps > 1 { "s" } else { "" }, ru); }
-                                                ui.label(RichText::new(d).monospace().size(12.0).color(pal().muted));
                                                 if r.m6.is_empty() {
                                                     ui.label(RichText::new("No M6 tool-change line in this file").monospace().size(12.0).color(pal().muted));
                                                 } else {
