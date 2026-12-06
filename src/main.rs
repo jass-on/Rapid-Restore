@@ -680,7 +680,6 @@ impl eframe::App for App {
                 }
 
                 if self.cache_dirty { self.rebuild_cache(); }
-                let combined = self.e.atc_files().len() > 1;
                 let show_comb = self.e.show_combined();
                 let can_save = has_file && !self.e.files[self.e.cur].cands.is_empty();
                 let any_applied = self.e.files.iter().any(|f| f.applied() > 0);
@@ -851,7 +850,7 @@ impl eframe::App for App {
                                 ui.label(RichText::new(file_name.clone()).monospace().size(13.0));
                             }
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if combined && big_button(ui, "Save combined .nc", &kb_comb, has_file) { do_combined = true; }
+                                if show_comb && big_button(ui, "Save combined .nc", &kb_comb, has_file) { do_combined = true; }
                                 if big_button(ui, "Save as .nc", &kb_single, can_save) { do_single = true; }
                                 if multi && ui.add_enabled(any_applied, egui::Button::new("Save all as .nc").min_size(Vec2::new(130.0, 44.0))).clicked() { do_all = true; }
                             });
