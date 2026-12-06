@@ -1,12 +1,26 @@
 name: Build Windows exe
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - run: cargo build --release --bin rapid-restore
+      - run: Copy-Item target/release/rapid-restore.exe "Rapid Restore.exe"
+        shell: pwsh
       - uses: actions/upload-artifact@v4
         with:
           name: rapid-restore-windows
           path: target/release/rapid-restore.exe
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --cleanup-tag --yes 2>$null
+          gh release create latest "Rapid Restore.exe" --title "Rapid Restore (latest)" --notes "Windows build of the latest commit on main. Download Rapid Restore.exe and double-click it."
