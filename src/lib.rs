@@ -260,7 +260,7 @@ pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<St
             Some(0) => { if let Some(nzv) = nz { at_safe = at_s(nzv) || is_top(nzv); } }
             _ => { if has_z { at_safe = false; } }
         }
-        if mode == Some(0) || mode == Some(1) {
+        if explicit.is_some() && (mode == Some(0) || mode == Some(1)) {
             if let (Some(nzv), Some(t)) = (nz, top) { if (nzv - t).abs() < 0.00005 { kind = Some("Clearance Height"); } }
         }
         if let Some(k) = kind {
