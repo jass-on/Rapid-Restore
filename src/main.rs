@@ -703,7 +703,7 @@ impl eframe::App for App {
                             } else {
                                 let rejected = self.e.files[cur].rejected.clone();
                                 let mut toggles: Vec<(usize, bool)> = vec![];
-                                let row_h = 78.0;
+                                let row_h = 62.0;
                                 egui::ScrollArea::vertical().id_salt("changes").auto_shrink([false, false])
                                     .show_rows(ui, row_h, cands.len(), |ui, range| {
                                         ui.spacing_mut().item_spacing.y = 0.0;
@@ -712,22 +712,25 @@ impl eframe::App for App {
                                             let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), row_h), Sense::hover());
                                             let off = rejected.contains(&c.i);
                                             let mut on = !off;
-                                            let cb = Rect::from_min_size(rect.min + Vec2::new(10.0, 4.0), Vec2::new(24.0, 22.0));
+                                            let cb = Rect::from_min_size(rect.min + Vec2::new(8.0, 8.0), Vec2::new(24.0, 22.0));
                                             if ui.put(cb, egui::Checkbox::without_text(&mut on)).changed() { toggles.push((c.i, on)); }
-                                            let p = ui.painter();
-                                            p.text(rect.min + Vec2::new(40.0, 15.0), Align2::LEFT_CENTER, format!("Line {}", c.i + 1), FontId::monospace(12.0), pal().muted);
-                                            p.text(rect.min + Vec2::new(112.0, 15.0), Align2::LEFT_CENTER, c.kind.to_uppercase(), FontId::monospace(12.0), pal().accent_ink);
-                                            let line_w = rect.width() - 56.0;
-                                            let b = Rect::from_min_size(rect.min + Vec2::new(40.0, 28.0), Vec2::new(line_w, 20.0));
-                                            let a = Rect::from_min_size(rect.min + Vec2::new(40.0, 51.0), Vec2::new(line_w, 20.0));
+                                            let p = ui.painter().with_clip_rect(rect);
+                                            // line number sits in its own column, right-aligned; the text starts after it
+                                            let num_right = 106.0;
+                                            let text_x = 116.0;
+                                            let b = Rect::from_min_size(rect.min + Vec2::new(text_x, 6.0), Vec2::new((rect.width() - text_x - 12.0).max(40.0), 24.0));
+                                            let a = Rect::from_min_size(rect.min + Vec2::new(text_x, 32.0), Vec2::new(b.width(), 24.0));
+                                            p.text(rect.min + Vec2::new(num_right, 18.0), Align2::RIGHT_CENTER, format!("Line {}", c.i + 1), FontId::monospace(12.0), pal().muted);
+                                            p.text(rect.min + Vec2::new(num_right, 44.0), Align2::RIGHT_CENTER, c.kind.to_uppercase(), FontId::monospace(11.0), pal().accent_ink);
                                             p.rect_filled(b, Rounding::same(3.0), if off { Color32::TRANSPARENT } else { pal().del_bg });
-                                            p.text(b.left_center() + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, c.before.trim_end(), FontId::monospace(13.0), if off { pal().muted } else { pal().del });
+                                            p.with_clip_rect(b).text(b.left_center() + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, c.before.trim_end(), FontId::monospace(13.0), if off { pal().muted } else { pal().del });
                                             if off {
-                                                p.text(a.left_center() + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, "Kept as a feed move", FontId::monospace(13.0), pal().muted);
+                                                p.with_clip_rect(a).text(a.left_center() + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, "Kept as a feed move", FontId::monospace(13.0), pal().muted);
                                             } else {
                                                 p.rect_filled(a, Rounding::same(3.0), pal().add_bg);
-                                                p.text(a.left_center() + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, c.after.trim_end(), FontId::monospace(13.0), pal().add);
+                                                p.with_clip_rect(a).text(a.left_center() + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, c.after.trim_end(), FontId::monospace(13.0), pal().add);
                                             }
+                                            p.hline(rect.x_range(), rect.bottom(), Stroke::new(1.0, pal().divider));
                                         }
                                     });
                                 for (i, on) in toggles {
