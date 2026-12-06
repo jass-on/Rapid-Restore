@@ -385,8 +385,7 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
         ("What the program does", "It finds feed moves (G1) that should be rapids and changes them to G0, so the machine stops crawling between cuts. Every change is listed in the Changes view, where you can accept or reject it."),
     ]),
     ("Programs list", &[
-        ("Z chip", "The safe retract height used for that file. If Auto Z is enabled this will be auto populated."),
-        ("x button", "Removes the file from the list."),
+        ("Z Value", "The safe retract height used for that file. If Auto Z is enabled this will be auto populated."),
         ("ATC checkbox", "Includes the file in the combined -ATC file (automatic tool change). Checked files are joined in tool order."),
         ("Tool dropdown (T1, T2 ...)", "Sets the file's tool number, which decides its place in the combined file. It is hidden while Detect ATC is on, because the number then comes from the file name."),
         ("Save .nc", "Saves that program straight into the Save Location from settings. The file keeps its name with -Rapids added, for example OP1_first-Rapids.nc, and an existing file is never overwritten (a number is added instead). It only appears for programs whose ATC box is unchecked."),
@@ -944,7 +943,7 @@ impl eframe::App for App {
                         ui.label(RichText::new(title.to_uppercase()).size(12.0).strong().color(pal().accent_ink));
                         for (term, text) in items.iter() {
                             ui.add_space(6.0);
-                            if *term == "Z chip" {
+                            if *term == "Z Value" {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(*term).strong());
                                     chip(ui, |ui| { ui.label(RichText::new("Z 5.0").monospace().size(12.0).color(pal().code)); });
