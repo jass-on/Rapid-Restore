@@ -416,6 +416,9 @@ pub struct Settings {
     pub ramp_up: i64,
     pub ramp_down: i64,
     pub save_dir: String,
+    pub manual_tc: bool,
+    pub pickup_loc: String,
+    pub signal_gcode: String,
     pub presets: Vec<f64>,
     pub fpresets: Vec<f64>,
     pub dark: bool,
@@ -426,16 +429,16 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Settings { default_safe: 5.0, auto_z: false, detect_atc: true, atc_prefix: "OP".into(), rapid_f: String::new(),
-                   ramp_up: 800, ramp_down: 800, save_dir: String::new(), presets: vec![5.0], fpresets: vec![], dark: true, accent: "orange".into(), bg: "default".into() }
+                   ramp_up: 800, ramp_down: 800, save_dir: String::new(), manual_tc: false, pickup_loc: String::new(), signal_gcode: String::new(), presets: vec![5.0], fpresets: vec![], dark: true, accent: "orange".into(), bg: "default".into() }
     }
 }
 
 impl Settings {
     pub fn to_text(&self) -> String {
         let list = |v: &Vec<f64>| v.iter().map(|x| num(*x)).collect::<Vec<_>>().join(",");
-        format!("default_safe={}\nauto_z={}\ndetect_atc={}\natc_prefix={}\nrapid_f={}\nramp_up={}\nramp_down={}\nsave_dir={}\npresets={}\nfpresets={}\ndark={}\naccent={}\nbg={}\n",
+        format!("default_safe={}\nauto_z={}\ndetect_atc={}\natc_prefix={}\nrapid_f={}\nramp_up={}\nramp_down={}\nsave_dir={}\nmanual_tc={}\npickup_loc={}\nsignal_gcode={}\npresets={}\nfpresets={}\ndark={}\naccent={}\nbg={}\n",
             num(self.default_safe), self.auto_z, self.detect_atc, self.atc_prefix, self.rapid_f, self.ramp_up,
-            self.ramp_down, self.save_dir, list(&self.presets), list(&self.fpresets), self.dark, self.accent, self.bg)
+            self.ramp_down, self.save_dir, self.manual_tc, self.pickup_loc, self.signal_gcode, list(&self.presets), list(&self.fpresets), self.dark, self.accent, self.bg)
     }
     pub fn from_text(t: &str) -> Settings {
         let mut s = Settings::default();
@@ -451,6 +454,9 @@ impl Settings {
                     "ramp_up" => if let Ok(x) = v.parse() { s.ramp_up = x },
                     "ramp_down" => if let Ok(x) = v.parse() { s.ramp_down = x },
                     "save_dir" => s.save_dir = v.to_string(),
+                    "manual_tc" => s.manual_tc = v == "true",
+                    "pickup_loc" => s.pickup_loc = v.to_string(),
+                    "signal_gcode" => s.signal_gcode = v.to_string(),
                     "presets" => s.presets = list(v),
                     "fpresets" => s.fpresets = list(v),
                     "dark" => s.dark = v == "true",

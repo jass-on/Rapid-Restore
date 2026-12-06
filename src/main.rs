@@ -1046,6 +1046,15 @@ impl eframe::App for App {
                     if ui.add(egui::DragValue::new(&mut s.ramp_down).speed(10.0)).changed() { self.cache_dirty = true; }
                     ui.add_space(12.0);
 
+                    ui.checkbox(&mut s.manual_tc, "Manual Tool Change");
+                    ui.add_space(12.0);
+                    ui.label("Tool Pickup Location");
+                    ui.add(egui::TextEdit::singleline(&mut s.pickup_loc).desired_width(f32::INFINITY));
+                    ui.add_space(12.0);
+                    ui.label("Signal G-code");
+                    ui.add(egui::TextEdit::singleline(&mut s.signal_gcode).desired_width(f32::INFINITY));
+                    ui.add_space(12.0);
+
                     ui.label(RichText::new("Accent color").strong());
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing = Vec2::splat(6.0);
