@@ -1,4 +1,4 @@
-# Rapid Restore (Rust)
+# Rapid Restore (Rust) Restore rapid movements to Fusion hobbyist version.
 
 <img width="1332" height="1016" alt="Screenshot 2026-12-06 123511" src="https://github.com/user-attachments/assets/460b579a-728b-4700-95c8-11415fbd0049" />
 
