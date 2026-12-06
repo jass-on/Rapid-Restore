@@ -590,6 +590,7 @@ impl eframe::App for App {
                     let mut pick_preset: Option<f64> = None;
                     let mut rm_preset: Option<f64> = None;
                     let mut save_preset = false;
+                    if !auto_z {
                     let rc = card().inner_margin(Margin::same(16.0)).show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.label(RichText::new("RETRACT HEIGHT").size(13.0).strong().color(pal().muted));
@@ -614,6 +615,7 @@ impl eframe::App for App {
                         hint(ui, "Each loaded file keeps its own height: pick a file, then type a value or choose a preset. Presets are kept on this computer.");
                     });
                     hex_overlay(ui.painter(), rc.response.rect);
+                    }
                     ui.add_space(24.0);
                     if has_file {
                         if changed { let f = &mut self.e.files[cur]; f.manual = Some(v); f.custom = true; dirty = true; }
