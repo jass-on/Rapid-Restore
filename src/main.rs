@@ -406,7 +406,7 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
     ]),
     ("Output", &[
         ("Text", "The program as it will be saved. Lines the program changed are highlighted with the accent color."),
-        ("Changes", "Lists every change, with the original line above and the new line below. Changes on neighbouring lines are grouped, with a gap between groups. Untick a change to keep that line as it was (it stays a feed move). Accept all and Reject all tick or untick every change."),
+        ("Changes", "Lists every change, with the original line above and the new line below. Changes on neighboring lines are grouped. Untick a change to keep that group as it was (it stays a feed move). Accept all and Reject all tick or untick every change."),
         ("Change types", "Traverse: a feed move along the safe height that becomes G0. Clearance Height: the Z lift from the safe height up to the highest Z in the file, which becomes G0. Retract: a Z move up to the safe height that is kept as G1 (a G1 is added when the line has no G word). Follow-up: the line after a rapid gets its G word written out so it does not stay a rapid."),
         ("ATC", "Only appears when Detect ATC is on. Lists the programs in the order they are joined, with each program's M6 tool change line and the line before it."),
         ("Save as .nc", "Saves the selected program with a Save As window. The suggested name is the original name with -Rapids added."),
