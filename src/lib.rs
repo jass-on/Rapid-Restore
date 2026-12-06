@@ -252,9 +252,13 @@ pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<St
             let dist = (dx * dx + dy * dy + dz * dz).sqrt();
             let eff = if custom_f > 0.0 { custom_f } else { 0.0 };
             let saved = match f { Some(fv) if fv != 0.0 && eff > fv => (dist / fv - dist / eff) * 60.0, _ => 0.0 };
-            let mut after = set_g(raw, 0);
-            if custom_f > 0.0 { after = with_f(&after, custom_f); }
-            cands.push(Cand { i, kind: k, before: raw.clone(), after, saved });
+            if k == "Retract" {
+                cands.push(Cand { i, kind: k, before: raw.clone(), after: set_g(raw, 1), saved: 0.0 });
+            } else {
+                let mut after = set_g(raw, 0);
+                if custom_f > 0.0 { after = with_f(&after, custom_f); }
+                cands.push(Cand { i, kind: k, before: raw.clone(), after, saved });
+            }
         }
         if nx.is_some() { x = nx; }
         if ny.is_some() { y = ny; }
@@ -265,6 +269,7 @@ pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<St
 
 pub fn build(lines: &[String], cands: &[Cand], rejected: &BTreeSet<usize>, custom_f: f64) -> Vec<String> {
     let acc: BTreeSet<usize> = cands.iter().filter(|c| !rejected.contains(&c.i)).map(|c| c.i).collect();
+    let ret: BTreeSet<usize> = cands.iter().filter(|c| !rejected.contains(&c.i) && c.kind == "Retract").map(|c| c.i).collect();
     let mut res: Vec<String> = lines.to_vec();
     let (mut om, mut out): (Option<i32>, Option<i32>) = (None, None);
     let (mut f_orig, mut f_out): (Option<f64>, Option<f64>) = (None, None);
@@ -288,11 +293,13 @@ pub fn build(lines: &[String], cands: &[Cand], rejected: &BTreeSet<usize>, custo
         let axis = ws.iter().any(|&(l, _)| "XYZABC".contains(l));
         let motion = e.is_some() || (axis && om.is_some());
         if !motion { continue; }
-        let want = if acc.contains(&i) { Some(0) } else { om };
+        let is_ret = ret.contains(&i);
+        let want = if is_ret { Some(1) } else if acc.contains(&i) { Some(0) } else { om };
         let w = want.unwrap_or(0);
         if e.is_some() { if want != e { res[i] = set_g(raw, w); } out = want; }
         else { if want != out { res[i] = set_g(raw, w); } out = want; }
-        if acc.contains(&i) && custom_f > 0.0 { res[i] = with_f(&res[i], custom_f); f_out = Some(custom_f); }
+        if is_ret && e.is_none() { res[i] = set_g(raw, 1); }
+        if acc.contains(&i) && !is_ret && custom_f > 0.0 { res[i] = with_f(&res[i], custom_f); f_out = Some(custom_f); }
         else if want != Some(0) && fw.is_none() && f_orig.is_some() && f_out != f_orig {
             res[i] = with_f(&res[i], f_orig.unwrap());
             f_out = f_orig;
