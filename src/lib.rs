@@ -188,8 +188,22 @@ fn last(ws: &[(char, f64)], l: char) -> Option<f64> {
     r
 }
 
+/// Largest Z above 0 in the file, ignoring lines that hold G28, G30, G53, G10, G92 or G4.
+pub fn max_pos_z(lines: &[String]) -> Option<f64> {
+    let mut best: Option<f64> = None;
+    for line in lines {
+        let ws = words(split_line(line).0);
+        if ws.iter().any(|&(l, v)| l == 'G' && is_int_in(v, &SKIP_SAFE)) { continue; }
+        for &(l, v) in &ws {
+            if l == 'Z' && v > 0.0 && best.map_or(true, |b| v > b) { best = Some(v); }
+        }
+    }
+    best
+}
+
 pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<String>) {
     let tol = 0.0005;
+    let top = max_pos_z(lines);
     let mut cands = Vec::new();
     let mut notes: Vec<String> = Vec::new();
     let (mut abs_mode, mut mode): (bool, Option<i32>) = (true, None);
@@ -244,6 +258,9 @@ pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<St
             }
             Some(0) => { if let Some(nzv) = nz { at_safe = at_s(nzv); } }
             _ => { if has_z { at_safe = false; } }
+        }
+        if mode == Some(1) {
+            if let (Some(nzv), Some(t)) = (nz, top) { if (nzv - t).abs() < 0.00005 { kind = Some("Top Z"); } }
         }
         if let Some(k) = kind {
             let dx = match (nx, x) { (Some(a), Some(b)) => a - b, _ => 0.0 };
