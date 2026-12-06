@@ -386,7 +386,7 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
     ]),
     ("Programs list", &[
         ("Z Value", "The safe retract height used for that file. If Auto Z is enabled this will be auto populated."),
-        ("ATC checkbox", "Includes the file in the combined -ATC file (automatic tool change). Checked files are joined in tool order."),
+        ("ATC", "Includes the file in the combined -ATC file (automatic tool change). Checked files are joined in tool order."),
         ("Tool dropdown (T1, T2 ...)", "Sets the file's tool number, which decides its place in the combined file. It is hidden while Detect ATC is on, because the number then comes from the file name."),
         ("Save .nc", "Saves that program straight into the Save Location from settings. The file keeps its name with -Rapids added, for example OP1_first-Rapids.nc, and an existing file is never overwritten (a number is added instead). It only appears for programs whose ATC box is unchecked."),
         ("Use this height for all files", "Gives every loaded file the height currently shown in Retract height. It is hidden while Auto Z is on."),
@@ -943,7 +943,13 @@ impl eframe::App for App {
                         ui.label(RichText::new(title.to_uppercase()).size(12.0).strong().color(pal().accent_ink));
                         for (term, text) in items.iter() {
                             ui.add_space(6.0);
-                            if *term == "Z Value" {
+                            if *title == "Programs list" && *term == "ATC" {
+                                ui.horizontal(|ui| {
+                                    ui.label(RichText::new(*term).strong());
+                                    let mut on = true;
+                                    ui.checkbox(&mut on, "ATC");
+                                });
+                            } else if *term == "Z Value" {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(*term).strong());
                                     chip(ui, |ui| { ui.label(RichText::new("Z 5.0").monospace().size(12.0).color(pal().code)); });
