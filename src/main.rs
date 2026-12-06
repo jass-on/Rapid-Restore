@@ -780,6 +780,13 @@ impl eframe::App for App {
                                     self.jump_line = Some(next);
                                     self.scroll_to = Some(next);
                                 }
+                                if !self.show_changes && !self.show_atc && has_file && !self.m6_lines.is_empty()
+                                    && ui.small_button("Prev M6").on_hover_text("Jump to the previous M6 / M06 tool change").clicked() {
+                                    let cur = self.jump_line.map_or(i64::MAX, |l| l as i64);
+                                    let prev = self.m6_lines.iter().copied().rev().find(|&l| (l as i64) < cur).unwrap_or(*self.m6_lines.last().unwrap());
+                                    self.jump_line = Some(prev);
+                                    self.scroll_to = Some(prev);
+                                }
                                 if self.show_changes && !self.show_atc && has_file {
                                     if ui.small_button("Reject all").clicked() { reject_all = true; }
                                     if ui.small_button("Accept all").clicked() { accept_all = true; }
