@@ -423,10 +423,6 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
         ("Feedrate on Rapids", "Sets an F value on every accepted rapid. Leave it empty (Keep original) to leave feedrates alone. Press Save this feedrate as a preset to keep a value as a chip."),
         ("Spindle Ramp Up Time (ms)", "The G04 pause added after each S line in the combined file."),
         ("Spindle Ramp Down Time (ms)", "The G04 pause added after each M05 in the combined file."),
-        ("Accent color", "The highlight color used for buttons, selected programs and changed lines."),
-        ("Background color", "Tints the app's background and cards."),
-        ("Mode", "Match app follows your device's light or dark setting. Light and Dark force one."),
-        ("GitHub link", "Opens the project page for Rapid Restore."),
     ]),
     ("What is never changed", &[
         ("Left alone", "G28, G30 and G53 machine moves, canned cycles, moves in incremental mode (G91), moves that use A, B or C axes, and the Fusion personal-use comment lines, which are removed from the output."),
