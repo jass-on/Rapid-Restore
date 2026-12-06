@@ -681,10 +681,11 @@ impl eframe::App for App {
 
                 if self.cache_dirty { self.rebuild_cache(); }
                 let combined = self.e.atc_files().len() > 1;
+                let show_comb = self.e.show_combined();
                 let can_save = has_file && !self.e.files[self.e.cur].cands.is_empty();
                 let any_applied = self.e.files.iter().any(|f| f.applied() > 0);
                 let single_name = if has_file { format!("{}.nc", Engine::rapids_base(&self.e.files[self.e.cur].name)) } else { String::new() };
-                let file_name = if combined { format!("{}.nc", self.e.atc_base()) } else { single_name };
+                let file_name = if show_comb { format!("{}.nc", self.e.atc_base()) } else { single_name };
                 let kb_single = format!("{:.1} KB", self.single_bytes as f64 / 1024.0);
                 let kb_comb = format!("{:.1} KB", self.comb_bytes as f64 / 1024.0);
                 let multi = self.e.files.len() > 1;
@@ -845,7 +846,7 @@ impl eframe::App for App {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
                             if has_file {
-                                let label = if combined { "Combined file:" } else { "Output file:" };
+                                let label = if show_comb { "Combined file:" } else { "Output file:" };
                                 ui.label(RichText::new(label).size(13.0).color(pal().muted));
                                 ui.label(RichText::new(file_name.clone()).monospace().size(13.0));
                             }

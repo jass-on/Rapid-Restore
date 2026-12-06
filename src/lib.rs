@@ -683,10 +683,10 @@ impl Engine {
 
     /// What the Text view shows: every output line, and whether it was changed by the program.
     pub fn display_marked(&self) -> Vec<(String, bool)> {
-        let t = if self.atc_files().len() > 1 { self.atc_text_mark(true) }
+        let t = if self.show_combined() { self.atc_text_mark(true) }
             else if self.files.is_empty() { String::new() }
             else { self.out_for_mark(self.cur, true) };
-        let combined = self.atc_files().len() > 1;
+        let combined = self.show_combined();
         t.lines().map(|l| match l.strip_prefix(MARK) {
             Some(r) => (r.to_string(), true),
             None => {
@@ -697,8 +697,13 @@ impl Engine {
         }).collect()
     }
 
+    /// The Text view follows the selected program: an ATC program shows the combined file, any other shows its own output.
+    pub fn show_combined(&self) -> bool {
+        self.atc_files().len() > 1 && self.files.get(self.cur).map_or(false, |f| f.tc)
+    }
+
     pub fn display_text(&self) -> String {
-        if self.atc_files().len() > 1 { self.atc_text() }
+        if self.show_combined() { self.atc_text() }
         else if self.files.is_empty() { String::new() }
         else { self.out_for(self.cur) }
     }
