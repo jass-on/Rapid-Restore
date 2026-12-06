@@ -726,7 +726,7 @@ impl Engine {
         let a = self.atc_files();
         if a.len() > 1 {
             let order: Vec<String> = a.iter().map(|&i| format!("T{} {}", self.files[i].tool, self.files[i].name)).collect();
-            format!("Automatic toolchange: {}.nc  \u{2014}  {}", self.atc_base(), order.join("  ->  "))
+            format!("Automatic toolchange: {}", order.join("  ->  "))
         } else if a.len() == 1 { "Automatic toolchange: check at least one more file to build the combined -ATC file.".into() }
         else { String::new() }
     }
