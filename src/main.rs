@@ -726,6 +726,10 @@ impl eframe::App for App {
                                                 if r.m6.is_empty() {
                                                     ui.label(RichText::new("No M6 tool-change line in this file").monospace().size(12.0).color(pal().muted));
                                                 } else {
+                                                    if !r.prev.is_empty() {
+                                                        let (pr, _) = ui.allocate_exact_size(Vec2::new((ui.available_width() - 16.0).max(40.0), 22.0), Sense::hover());
+                                                        ui.painter().with_clip_rect(pr).text(pr.left_center() + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, &r.prev, FontId::monospace(13.0), pal().code);
+                                                    }
                                                     let (rect, _) = ui.allocate_exact_size(Vec2::new((ui.available_width() - 16.0).max(40.0), 22.0), Sense::hover());
                                                     ui.painter().rect_filled(rect, Rounding::same(3.0), pal().accent.gamma_multiply(0.2));
                                                     ui.painter().rect_filled(Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())), 0.0, pal().accent_edge);
