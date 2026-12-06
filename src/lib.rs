@@ -204,6 +204,7 @@ pub fn max_pos_z(lines: &[String]) -> Option<f64> {
 pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<String>) {
     let tol = 0.0005;
     let top = max_pos_z(lines);
+    let is_top = |v: f64| top.map_or(false, |t| (v - t).abs() < 0.00005);
     let mut cands = Vec::new();
     let mut notes: Vec<String> = Vec::new();
     let (mut abs_mode, mut mode): (bool, Option<i32>) = (true, None);
@@ -253,10 +254,10 @@ pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<St
                             else if at_s(zv) && has_xy && at_safe { kind = Some("Traverse"); }
                         }
                         at_safe = true;
-                    } else { at_safe = false; }
+                    } else { at_safe = is_top(nzv); }
                 } else if at_safe && has_xy { kind = Some("Traverse"); }
             }
-            Some(0) => { if let Some(nzv) = nz { at_safe = at_s(nzv); } }
+            Some(0) => { if let Some(nzv) = nz { at_safe = at_s(nzv) || is_top(nzv); } }
             _ => { if has_z { at_safe = false; } }
         }
         if mode == Some(0) || mode == Some(1) {
@@ -641,8 +642,9 @@ impl Engine {
         let (mut found, mut applied, mut saved, mut lines) = (0, 0, 0.0, 0);
         for i in idxs {
             let f = &self.files[i];
-            found += f.cands.len(); applied += f.applied(); lines += f.lines.len();
-            saved += f.cands.iter().filter(|c| !f.rejected.contains(&c.i)).map(|c| c.saved).sum::<f64>();
+            let rapids = || f.cands.iter().filter(|c| c.kind != "Retract" && c.kind != "Clearance Height");
+            found += rapids().count(); applied += rapids().filter(|c| !f.rejected.contains(&c.i)).count(); lines += f.lines.len();
+            saved += rapids().filter(|c| !f.rejected.contains(&c.i)).map(|c| c.saved).sum::<f64>();
         }
         (found, applied, if self.custom_f() > 0.0 { fmt_time(saved) } else { "\u{2014}".into() }, lines)
     }
