@@ -432,7 +432,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { default_safe: 5.0, auto_z: false, detect_atc: true, atc_prefix: "OP".into(), rapid_f: String::new(),
+        Settings { default_safe: 5.0, auto_z: false, detect_atc: false, atc_prefix: "OP".into(), rapid_f: String::new(),
                    ramp_up: 800, ramp_down: 800, save_dir: String::new(), manual_tc: false, pickup_loc: String::new(), signal_gcode: String::new(), presets: vec![5.0], fpresets: vec![], dark: true, accent: "orange".into(), bg: "default".into() }
     }
 }

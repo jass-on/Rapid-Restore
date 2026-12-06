@@ -12,6 +12,7 @@ fn main() {
             "--safe" => { i += 1; s.default_safe = args[i].parse().unwrap(); }
             "--rapid-f" => { i += 1; s.rapid_f = args[i].clone(); }
             "--auto-z" => s.auto_z = true,
+            "--detect-atc" => s.detect_atc = true,
             "--manual-tc" => s.manual_tc = true,
             "--pickup" => { i += 1; s.pickup_loc = args[i].clone(); }
             "--ramp-up" => { i += 1; s.ramp_up = args[i].parse().unwrap(); }

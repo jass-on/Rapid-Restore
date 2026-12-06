@@ -1022,7 +1022,10 @@ impl eframe::App for App {
                     hint(ui, "Use autodetected Z value as Safe Retract Height. Most frequent Z value above 0 is chosen.");
                     ui.add_space(12.0);
 
-                    if ui.checkbox(&mut s.detect_atc, "Detect ATC").changed() && s.detect_atc { dirty = true; }
+                    if ui.checkbox(&mut s.detect_atc, "Detect ATC").changed() {
+                        if s.detect_atc { dirty = true; }
+                        save_settings(s);
+                    }
                     hint(ui, "Automatically orders files whose name starts with the ATC Prefix listed below by the number that follows. OP1 for example.");
                     ui.add_space(12.0);
 
@@ -1072,11 +1075,11 @@ impl eframe::App for App {
                     if ui.add(egui::DragValue::new(&mut s.ramp_down).speed(10.0)).changed() { self.cache_dirty = true; }
                     ui.add_space(12.0);
 
-                    ui.checkbox(&mut s.manual_tc, "Manual Tool Change");
+                    if ui.checkbox(&mut s.manual_tc, "Manual Tool Change").changed() { self.cache_dirty = true; save_settings(s); }
                     ui.add_space(12.0);
                     if s.manual_tc {
                         ui.label("Tool Pickup Location");
-                        ui.add(egui::TextEdit::singleline(&mut s.pickup_loc).desired_width(f32::INFINITY));
+                        if ui.add(egui::TextEdit::singleline(&mut s.pickup_loc).desired_width(f32::INFINITY)).changed() { self.cache_dirty = true; save_settings(s); }
                         ui.add_space(12.0);
                         ui.label("Signal G-code");
                         ui.add(egui::TextEdit::singleline(&mut s.signal_gcode).desired_width(f32::INFINITY));
