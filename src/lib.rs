@@ -179,6 +179,9 @@ const SKIP_SAFE: [i64; 6] = [53, 28, 30, 10, 92, 4];
 // Analysis and rebuild
 // ---------------------------------------------------------------------------
 
+#[derive(Clone)]
+pub struct ChangeRow { pub i: usize, pub cand: bool, pub kind: String, pub before: String, pub after: String }
+
 #[derive(Clone, Debug)]
 pub struct Cand { pub i: usize, pub kind: &'static str, pub before: String, pub after: String, pub saved: f64 }
 
@@ -585,6 +588,23 @@ impl Engine {
         }
     }
     pub fn recompute(&mut self) { self.refresh_safes(); self.analyze_all(); }
+
+    /// Every line that changes, in order: the rapids and retracts you can accept or reject, plus the
+    /// follow-up lines that only get a G word put back. Lines with consecutive numbers form a group.
+    pub fn change_rows(&self, idx: usize) -> Vec<ChangeRow> {
+        let f = &self.files[idx];
+        let res = build(&f.lines, &f.cands, &f.rejected, self.custom_f());
+        let by_i: HashMap<usize, &Cand> = f.cands.iter().map(|c| (c.i, c)).collect();
+        let mut rows = Vec::new();
+        for (i, line) in f.lines.iter().enumerate() {
+            if let Some(c) = by_i.get(&i) {
+                rows.push(ChangeRow { i, cand: true, kind: c.kind.to_string(), before: c.before.clone(), after: c.after.clone() });
+            } else if res.get(i).map_or(false, |r| r != line) {
+                rows.push(ChangeRow { i, cand: false, kind: "Follow-up".to_string(), before: line.clone(), after: res[i].clone() });
+            }
+        }
+        rows
+    }
 
     pub fn out_for(&self, idx: usize) -> String {
         let f = &self.files[idx];

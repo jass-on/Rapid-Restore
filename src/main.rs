@@ -178,6 +178,7 @@ struct App {
     status: String,
     fpreset_text: String,
     out_lines: Vec<(String, bool)>,
+    rows: Vec<ChangeRow>,
     single_bytes: usize,
     comb_bytes: usize,
     cache_dirty: bool,
@@ -192,7 +193,7 @@ impl App {
         apply_theme(&cc.egui_ctx, &p, s.dark);
         let themed = Some((s.dark, s.accent.clone(), s.bg.clone()));
         let mut a = App { e: Engine::new(s), show_changes: false, show_settings: false, status: String::new(),
-            fpreset_text: String::new(), out_lines: vec![], single_bytes: 0, comb_bytes: 0, cache_dirty: true, themed };
+            fpreset_text: String::new(), out_lines: vec![], rows: vec![], single_bytes: 0, comb_bytes: 0, cache_dirty: true, themed };
         a.e.recompute();
         a
     }
@@ -214,12 +215,13 @@ impl App {
     }
     fn rebuild_cache(&mut self) {
         if self.e.files.is_empty() {
-            self.out_lines.clear(); self.single_bytes = 0; self.comb_bytes = 0; self.cache_dirty = false;
+            self.out_lines.clear(); self.rows.clear(); self.single_bytes = 0; self.comb_bytes = 0; self.cache_dirty = false;
             return;
         }
         let single = self.e.out_for(self.e.cur);
         let combined = self.e.atc_files().len() > 1;
         let comb = if combined { self.e.atc_text() } else { String::new() };
+        self.rows = self.e.change_rows(self.e.cur);
         self.single_bytes = single.len();
         self.comb_bytes = comb.len();
         let shown = if combined { &comb } else { &single };
@@ -696,24 +698,37 @@ impl eframe::App for App {
                             ui.horizontal(|ui| { ui.add_space(16.0); ui.label(RichText::new("Load a program to see the output.").color(pal().muted)); });
                         } else if self.show_changes {
                             let cur = self.e.cur;
-                            let cands = self.e.files[cur].cands.clone();
-                            if cands.is_empty() {
+                            let rows = std::mem::take(&mut self.rows);
+                            if rows.is_empty() {
                                 ui.add_space(14.0);
                                 ui.horizontal(|ui| { ui.add_space(16.0); ui.label(RichText::new("No rapids to add at this height.").color(pal().muted)); });
                             } else {
                                 let rejected = self.e.files[cur].rejected.clone();
                                 let mut toggles: Vec<(usize, bool)> = vec![];
                                 let row_h = 62.0;
+                                let gap_h = 16.0;
+                                // top edge of every row; a new group (line numbers not in sequence) gets extra space above it
+                                let mut tops: Vec<f32> = Vec::with_capacity(rows.len());
+                                let mut y = 0.0f32;
+                                for (n, r) in rows.iter().enumerate() {
+                                    if n > 0 && r.i != rows[n - 1].i + 1 { y += gap_h; }
+                                    tops.push(y);
+                                    y += row_h;
+                                }
+                                let total = y;
                                 egui::ScrollArea::vertical().id_salt("changes").auto_shrink([false, false])
-                                    .show_rows(ui, row_h, cands.len(), |ui, range| {
-                                        ui.spacing_mut().item_spacing.y = 0.0;
-                                        for idx in range {
-                                            let c = &cands[idx];
-                                            let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), row_h), Sense::hover());
-                                            let off = rejected.contains(&c.i);
-                                            let mut on = !off;
-                                            let cb = Rect::from_min_size(rect.min + Vec2::new(8.0, 8.0), Vec2::new(24.0, 22.0));
-                                            if ui.put(cb, egui::Checkbox::without_text(&mut on)).changed() { toggles.push((c.i, on)); }
+                                    .show_viewport(ui, |ui, vp| {
+                                        let (area, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), total), Sense::hover());
+                                        for (n, c) in rows.iter().enumerate() {
+                                            let top = tops[n];
+                                            if top + row_h < vp.min.y || top > vp.max.y { continue; }
+                                            let rect = Rect::from_min_size(area.min + Vec2::new(0.0, top), Vec2::new(area.width(), row_h));
+                                            let off = c.cand && rejected.contains(&c.i);
+                                            if c.cand {
+                                                let mut on = !off;
+                                                let cb = Rect::from_min_size(rect.min + Vec2::new(8.0, 8.0), Vec2::new(24.0, 22.0));
+                                                if ui.put(cb, egui::Checkbox::without_text(&mut on)).changed() { toggles.push((c.i, on)); }
+                                            }
                                             let p = ui.painter().with_clip_rect(rect);
                                             // line number sits in its own column, right-aligned; the text starts after it
                                             let num_right = 106.0;
@@ -730,9 +745,11 @@ impl eframe::App for App {
                                                 p.rect_filled(a, Rounding::same(3.0), pal().add_bg);
                                                 p.with_clip_rect(a).text(a.left_center() + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, c.after.trim_end(), FontId::monospace(13.0), pal().add);
                                             }
-                                            p.hline(rect.x_range(), rect.bottom(), Stroke::new(1.0, pal().divider));
+                                            let same_group = rows.get(n + 1).map_or(false, |nx| nx.i == c.i + 1);
+                                            if same_group { p.hline(rect.x_range(), rect.bottom(), Stroke::new(1.0, pal().divider)); }
                                         }
                                     });
+                                self.rows = rows;
                                 for (i, on) in toggles {
                                     if on { self.e.files[cur].rejected.remove(&i); } else { self.e.files[cur].rejected.insert(i); }
                                     dirty = true;
