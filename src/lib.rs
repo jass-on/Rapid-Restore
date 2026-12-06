@@ -711,7 +711,7 @@ impl Engine {
     /// (found, applied, time saved text, lines)
     pub fn stats(&self) -> (usize, usize, String, usize) {
         let group = self.atc_files();
-        let idxs: Vec<usize> = if group.len() > 1 { group } else if self.files.is_empty() { vec![] } else { vec![self.cur] };
+        let idxs: Vec<usize> = if self.show_combined() { group } else if self.files.is_empty() { vec![] } else { vec![self.cur] };
         let (mut found, mut applied, mut saved, mut lines) = (0, 0, 0.0, 0);
         for i in idxs {
             let f = &self.files[i];
