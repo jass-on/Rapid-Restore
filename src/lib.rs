@@ -260,7 +260,7 @@ pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<St
             _ => { if has_z { at_safe = false; } }
         }
         if mode == Some(0) || mode == Some(1) {
-            if let (Some(nzv), Some(t)) = (nz, top) { if (nzv - t).abs() < 0.00005 { kind = Some("Top Z"); } }
+            if let (Some(nzv), Some(t)) = (nz, top) { if (nzv - t).abs() < 0.00005 { kind = Some("Clearance Height"); } }
         }
         if let Some(k) = kind {
             let dx = match (nx, x) { (Some(a), Some(b)) => a - b, _ => 0.0 };
@@ -269,7 +269,7 @@ pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<St
             let dist = (dx * dx + dy * dy + dz * dz).sqrt();
             let eff = if custom_f > 0.0 { custom_f } else { 0.0 };
             let saved = match f { Some(fv) if fv != 0.0 && eff > fv => (dist / fv - dist / eff) * 60.0, _ => 0.0 };
-            if k == "Retract" || k == "Top Z" {
+            if k == "Retract" || k == "Clearance Height" {
                 cands.push(Cand { i, kind: k, before: raw.clone(), after: set_g(raw, 1), saved: 0.0 });
             } else {
                 let mut after = set_g(raw, 0);
@@ -286,7 +286,7 @@ pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<St
 
 pub fn build(lines: &[String], cands: &[Cand], rejected: &BTreeSet<usize>, custom_f: f64) -> Vec<String> {
     let acc: BTreeSet<usize> = cands.iter().filter(|c| !rejected.contains(&c.i)).map(|c| c.i).collect();
-    let ret: BTreeSet<usize> = cands.iter().filter(|c| !rejected.contains(&c.i) && (c.kind == "Retract" || c.kind == "Top Z")).map(|c| c.i).collect();
+    let ret: BTreeSet<usize> = cands.iter().filter(|c| !rejected.contains(&c.i) && (c.kind == "Retract" || c.kind == "Clearance Height")).map(|c| c.i).collect();
     let mut res: Vec<String> = lines.to_vec();
     let (mut om, mut out): (Option<i32>, Option<i32>) = (None, None);
     let (mut f_orig, mut f_out): (Option<f64>, Option<f64>) = (None, None);
