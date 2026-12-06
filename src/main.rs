@@ -731,8 +731,8 @@ impl eframe::App for App {
                                             }
                                             let p = ui.painter().with_clip_rect(rect);
                                             // line number sits in its own column, right-aligned; the text starts after it
-                                            let num_right = 106.0;
-                                            let text_x = 116.0;
+                                            let num_right = 152.0;
+                                            let text_x = 164.0;
                                             let b = Rect::from_min_size(rect.min + Vec2::new(text_x, 6.0), Vec2::new((rect.width() - text_x - 12.0).max(40.0), 24.0));
                                             let a = Rect::from_min_size(rect.min + Vec2::new(text_x, 32.0), Vec2::new(b.width(), 24.0));
                                             p.text(rect.min + Vec2::new(num_right, 18.0), Align2::RIGHT_CENTER, format!("Line {}", c.i + 1), FontId::monospace(12.0), pal().muted);
