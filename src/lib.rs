@@ -336,7 +336,7 @@ fn best_key(counts: &HashMap<String, usize>) -> Option<f64> {
     let mut best: Option<(&String, usize, f64)> = None;
     for (k, &n) in counts {
         let v: f64 = k.parse().unwrap();
-        let better = match best { None => true, Some((_, bn, bv)) => n > bn || (n == bn && v > bv) };
+        let better = match best { None => true, Some((_, bn, bv)) => n > bn || (n == bn && v < bv) };
         if better { best = Some((k, n, v)); }
     }
     best.map(|b| b.2)
@@ -472,7 +472,7 @@ impl FileItem {
         let t = text.replace("\r\n", "\n").replace('\r', "\n");
         let t = t.trim_end_matches('\n');
         let lines: Vec<String> = t.split('\n').map(|s| s.to_string()).collect();
-        let auto = detect_safe(&lines).or_else(|| top_z(&lines));
+        let auto = top_z(&lines);
         let desc = tool_desc(&lines);
         FileItem { name: name.to_string(), lines, sample, rejected: BTreeSet::new(), cands: vec![], notes: vec![],
                    custom: false, manual: None, safe: None, tc: false, tool: 1, auto, desc }
