@@ -386,7 +386,7 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
     ]),
     ("Programs list", &[
         ("Z Value", "The safe retract height used for that file. If Auto Z is enabled this will be auto populated."),
-        ("ATC", "Includes the file in the combined -ATC file (automatic tool change). Checked files are joined in tool order."),
+        ("ATC", "Includes these files in the combined program. Programs will be ordered based on the number in the drop down menu (T1 first, T2 2nd etc...). If Detect ATC is enabled then they will automatically be ordered based on the prefix and file name."),
         ("Tool dropdown (T1, T2 ...)", "Sets the file's tool number, which decides its place in the combined file. It is hidden while Detect ATC is on, because the number then comes from the file name."),
         ("Save .nc", "Saves that program straight into the Save Location from settings. The file keeps its name with -Rapids added, for example OP1_first-Rapids.nc, and an existing file is never overwritten (a number is added instead). It only appears for programs whose ATC box is unchecked."),
         ("Use this height for all files", "Gives every loaded file the height currently shown in Retract height. It is hidden while Auto Z is on."),
