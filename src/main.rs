@@ -528,7 +528,7 @@ impl eframe::App for App {
                                 ui.add_space(4.0);
                                 ui.horizontal(|ui| {
                                     if ui.checkbox(&mut self.e.files[i].tc, "ATC").changed() { dirty = true; }
-                                    if self.e.files[i].tc {
+                                    if self.e.files[i].tc && !self.e.s.detect_atc {
                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                             egui::ComboBox::from_id_salt(("tool", i))
                                                 .selected_text(format!("T{}", self.e.files[i].tool)).width(60.0)
