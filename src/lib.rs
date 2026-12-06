@@ -755,7 +755,19 @@ pub fn settings_path() -> std::path::PathBuf {
     let base = std::env::var_os("APPDATA").or_else(|| std::env::var_os("HOME")).unwrap_or_default();
     std::path::PathBuf::from(base).join("rapid_restore_settings.txt")
 }
+/// The user's Desktop folder (falls back to the home folder, then empty).
+pub fn default_desktop() -> String {
+    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(std::path::PathBuf::from);
+    match home {
+        Some(h) => { let d = h.join("Desktop"); if d.is_dir() { d.display().to_string() } else { h.display().to_string() } }
+        None => String::new(),
+    }
+}
+
+/// Saved settings; the save location starts on the Desktop until the user sets one.
 pub fn load_settings() -> Settings {
-    std::fs::read_to_string(settings_path()).map(|t| Settings::from_text(&t)).unwrap_or_default()
+    let mut s = std::fs::read_to_string(settings_path()).map(|t| Settings::from_text(&t)).unwrap_or_default();
+    if s.save_dir.is_empty() { s.save_dir = default_desktop(); }
+    s
 }
 pub fn save_settings(s: &Settings) { let _ = std::fs::write(settings_path(), s.to_text()); }
