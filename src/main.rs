@@ -5,20 +5,19 @@ use eframe::egui;
 use egui::{Align, Align2, Color32, FontId, Layout, Margin, Pos2, Rect, RichText, Rounding, Sense, Shape, Stroke, Vec2};
 use rapid_restore::*;
 
-const BG: Color32 = Color32::from_rgb(0, 0, 0);
-const SURFACE: Color32 = Color32::from_rgb(0x17, 0x1d, 0x25);
-const BORDER: Color32 = Color32::from_rgb(0x2a, 0x32, 0x3d);
-const DIVIDER: Color32 = Color32::from_rgb(0x23, 0x2b, 0x35);
-const TEXT: Color32 = Color32::from_rgb(0xe8, 0xed, 0xf3);
-const MUTED: Color32 = Color32::from_rgb(0x9a, 0xa5, 0xb3);
-const CODE: Color32 = Color32::from_rgb(0xcb, 0xd5, 0xe1);
-const ACCENT: Color32 = Color32::from_rgb(0xfb, 0x92, 0x3c);
-const ACCENT_TINT: Color32 = Color32::from_rgb(0x2b, 0x1a, 0x0c);
-const SELECTED: Color32 = Color32::from_rgb(0x2a, 0x1d, 0x10);
-const CHIP_BORDER: Color32 = Color32::from_rgb(0x33, 0x40, 0x50);
-const GREEN_BG: Color32 = Color32::from_rgb(0x12, 0x30, 0x1f);
-const GREEN_FG: Color32 = Color32::from_rgb(0x6f, 0xd3, 0x9b);
-const INK: Color32 = Color32::from_rgb(0x1a, 0x0f, 0x05);
+#[derive(Clone, Copy)]
+struct Pal { bg: Color32, surface: Color32, border: Color32, divider: Color32, text: Color32, muted: Color32, code: Color32,
+    accent: Color32, accent_tint: Color32, selected: Color32, chip_border: Color32, green_bg: Color32, green_fg: Color32, ink: Color32, hex_alpha: u8 }
+const fn c(r: u8, g: u8, b: u8) -> Color32 { Color32::from_rgb(r, g, b) }
+const DARK: Pal = Pal { bg: c(0,0,0), surface: c(0x17,0x1d,0x25), border: c(0x2a,0x32,0x3d), divider: c(0x23,0x2b,0x35), text: c(0xe8,0xed,0xf3),
+    muted: c(0x9a,0xa5,0xb3), code: c(0xcb,0xd5,0xe1), accent: c(0xfb,0x92,0x3c), accent_tint: c(0x2b,0x1a,0x0c), selected: c(0x2a,0x1d,0x10),
+    chip_border: c(0x33,0x40,0x50), green_bg: c(0x12,0x30,0x1f), green_fg: c(0x6f,0xd3,0x9b), ink: c(0x1a,0x0f,0x05), hex_alpha: 8 };
+const LIGHT: Pal = Pal { bg: c(0xf5,0xf6,0xf8), surface: c(0xff,0xff,0xff), border: c(0xe5,0xe7,0xeb), divider: c(0xee,0xf0,0xf3), text: c(0x11,0x18,0x27),
+    muted: c(0x4b,0x55,0x63), code: c(0x37,0x41,0x51), accent: c(0xf9,0x73,0x16), accent_tint: c(0xff,0xf1,0xe6), selected: c(0xff,0xf4,0xeb),
+    chip_border: c(0xd1,0xd5,0xdb), green_bg: c(0xe8,0xf7,0xee), green_fg: c(0x0f,0x6b,0x3a), ink: c(0x1a,0x0f,0x05), hex_alpha: 14 };
+thread_local! { static PAL: std::cell::Cell<Pal> = const { std::cell::Cell::new(DARK) }; }
+fn pal() -> Pal { PAL.with(|p| p.get()) }
+fn set_pal(dark: bool) { PAL.with(|p| p.set(if dark { DARK } else { LIGHT })); }
 
 struct App {
     e: Engine,
@@ -29,28 +28,15 @@ struct App {
     out_lines: Vec<(String, bool)>,
     out_bytes: usize,
     cache_dirty: bool,
+    themed: Option<bool>,
 }
 
 impl App {
     fn new(cc: &eframe::CreationContext<'_>) -> App {
-        let mut v = egui::Visuals::dark();
-        v.panel_fill = BG;
-        v.window_fill = SURFACE;
-        v.extreme_bg_color = BG;
-        v.faint_bg_color = SURFACE;
-        v.window_stroke = Stroke::new(1.0, BORDER);
-        v.window_rounding = Rounding::same(14.0);
-        v.override_text_color = Some(TEXT);
-        v.selection.bg_fill = ACCENT.gamma_multiply(0.45);
-        v.hyperlink_color = ACCENT;
-        v.widgets.inactive.bg_fill = SURFACE;
-        v.widgets.inactive.weak_bg_fill = SURFACE;
-        v.widgets.inactive.bg_stroke = Stroke::new(1.0, CHIP_BORDER);
-        v.widgets.hovered.bg_stroke = Stroke::new(1.0, ACCENT);
-        v.widgets.active.bg_stroke = Stroke::new(1.0, ACCENT);
-        cc.egui_ctx.set_visuals(v);
+        set_pal(load_settings().dark);
+        apply_theme(&cc.egui_ctx, load_settings().dark);
         let mut a = App { e: Engine::new(load_settings()), show_changes: false, show_settings: false,
-            status: String::new(), preset_text: String::new(), out_lines: vec![], out_bytes: 0, cache_dirty: true };
+            status: String::new(), preset_text: String::new(), out_lines: vec![], out_bytes: 0, cache_dirty: true, themed: None };
         a.e.recompute();
         a
     }
@@ -93,10 +79,31 @@ impl App {
     }
 }
 
+fn apply_theme(ctx: &egui::Context, dark: bool) {
+    set_pal(dark);
+    let p = pal();
+    let mut v = if dark { egui::Visuals::dark() } else { egui::Visuals::light() };
+    v.panel_fill = p.bg;
+    v.window_fill = p.surface;
+    v.extreme_bg_color = if dark { p.bg } else { p.surface };
+    v.faint_bg_color = p.surface;
+    v.window_stroke = Stroke::new(1.0, p.border);
+    v.window_rounding = Rounding::same(14.0);
+    v.override_text_color = Some(p.text);
+    v.selection.bg_fill = p.accent.gamma_multiply(0.45);
+    v.hyperlink_color = p.accent;
+    v.widgets.inactive.bg_fill = p.surface;
+    v.widgets.inactive.weak_bg_fill = p.surface;
+    v.widgets.inactive.bg_stroke = Stroke::new(1.0, p.chip_border);
+    v.widgets.hovered.bg_stroke = Stroke::new(1.0, p.accent);
+    v.widgets.active.bg_stroke = Stroke::new(1.0, p.accent);
+    ctx.set_visuals(v);
+}
+
 // ---------------------------------------------------------------- drawing helpers
 
 fn card() -> egui::Frame {
-    egui::Frame::none().fill(SURFACE).stroke(Stroke::new(1.0, BORDER)).rounding(Rounding::same(14.0))
+    egui::Frame::none().fill(pal().surface).stroke(Stroke::new(1.0, pal().border)).rounding(Rounding::same(14.0))
 }
 
 /// Faint hexagon texture over a card (clipped to it).
@@ -105,7 +112,7 @@ fn hex_overlay(p: &egui::Painter, rect: Rect) {
     let r = 14.0f32;
     let dx = 3f32.sqrt() * r;
     let dy = 1.5 * r;
-    let stroke = Stroke::new(1.0, Color32::from_rgba_unmultiplied(156, 163, 175, 8));
+    let stroke = Stroke::new(1.0, Color32::from_rgba_unmultiplied(156, 163, 175, pal().hex_alpha));
     let cols = (rect.width() / dx) as i32 + 2;
     let rows = (rect.height() / dy) as i32 + 2;
     for j in -1..rows {
@@ -125,7 +132,7 @@ fn hex_overlay(p: &egui::Painter, rect: Rect) {
 fn draw_logo(ui: &mut egui::Ui, size: f32) {
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
     let p = ui.painter();
-    p.rect_filled(rect, Rounding::same(size * 0.26), ACCENT);
+    p.rect_filled(rect, Rounding::same(size * 0.26), pal().accent);
     let s = size / 42.0 * 1.8;
     let ox = rect.center().x - 10.7 * s;
     let oy = rect.center().y - 11.0 * s;
@@ -144,22 +151,22 @@ fn draw_logo(ui: &mut egui::Ui, size: f32) {
     arc(17.0, 15.0, 1.0, &mut pts);
     pts.push(m(5.0, 17.0));
     let w = 1.6 * s;
-    p.add(Shape::line(pts, Stroke::new(w, INK)));
-    p.circle_filled(m(4.0, 5.0), 1.6 * s, INK);
-    p.circle_filled(m(5.0, 17.0), 1.6 * s, INK);
+    p.add(Shape::line(pts, Stroke::new(w, pal().ink)));
+    p.circle_filled(m(4.0, 5.0), 1.6 * s, pal().ink);
+    p.circle_filled(m(5.0, 17.0), 1.6 * s, pal().ink);
 }
 
 fn stat_tile(ui: &mut egui::Ui, width: f32, label: &str, value: &str) {
     let resp = card().inner_margin(Margin::symmetric(16.0, 12.0)).show(ui, |ui| {
         ui.set_width(width - 34.0);
-        ui.label(RichText::new(label).size(12.0).color(MUTED));
+        ui.label(RichText::new(label).size(12.0).color(pal().muted));
         ui.label(RichText::new(value).size(26.0).strong());
     });
     hex_overlay(ui.painter(), resp.response.rect);
 }
 
 fn chip(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
-    egui::Frame::none().fill(BG).stroke(Stroke::new(1.0, CHIP_BORDER)).rounding(Rounding::same(6.0))
+    egui::Frame::none().fill(pal().bg).stroke(Stroke::new(1.0, pal().chip_border)).rounding(Rounding::same(6.0))
         .inner_margin(Margin::symmetric(8.0, 2.0)).show(ui, add);
 }
 
@@ -168,6 +175,7 @@ fn chip(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _f: &mut eframe::Frame) {
         let mut dirty = false;
+        if self.themed != Some(self.e.s.dark) { apply_theme(ctx, self.e.s.dark); self.themed = Some(self.e.s.dark); }
 
         // Files dropped anywhere on the window
         let dropped: Vec<std::path::PathBuf> = ctx.input(|i| i.raw.dropped_files.iter().filter_map(|f| f.path.clone()).collect());
@@ -179,7 +187,7 @@ impl eframe::App for App {
 
         // ---- top bar
         egui::TopBottomPanel::top("top")
-            .frame(egui::Frame::none().fill(BG).inner_margin(Margin { left: 24.0, right: 24.0, top: 24.0, bottom: 0.0 }))
+            .frame(egui::Frame::none().fill(pal().bg).inner_margin(Margin { left: 24.0, right: 24.0, top: 24.0, bottom: 0.0 }))
             .show_separator_line(false)
             .show(ctx, |ui| {
                 let resp = card().inner_margin(Margin::symmetric(24.0, 9.0)).show(ui, |ui| {
@@ -191,10 +199,10 @@ impl eframe::App for App {
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 0.0;
                             ui.label(RichText::new("Rapid Restore").size(17.0).strong());
-                            ui.label(RichText::new(format!("Version {}", env!("CARGO_PKG_VERSION"))).size(12.0).color(MUTED));
+                            ui.label(RichText::new(format!("Version {}", env!("CARGO_PKG_VERSION"))).size(12.0).color(pal().muted));
                         });
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            let b = egui::Button::new(RichText::new("\u{2699}").size(20.0).color(MUTED))
+                            let b = egui::Button::new(RichText::new("\u{2699}").size(20.0).color(pal().muted))
                                 .min_size(Vec2::splat(40.0)).rounding(Rounding::same(10.0));
                             if ui.add(b).on_hover_text("Settings").clicked() { self.show_settings = !self.show_settings; }
                         });
@@ -205,21 +213,21 @@ impl eframe::App for App {
 
         // ---- left column
         egui::SidePanel::left("files").exact_width(364.0).resizable(false)
-            .frame(egui::Frame::none().fill(BG).inner_margin(Margin { left: 24.0, right: 0.0, top: 24.0, bottom: 24.0 }))
+            .frame(egui::Frame::none().fill(pal().bg).inner_margin(Margin { left: 24.0, right: 0.0, top: 24.0, bottom: 24.0 }))
             .show(ctx, |ui| {
                 // drop zone
                 let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 140.0), Sense::click());
-                let fill = if hovering { ACCENT.gamma_multiply(0.45) } else if resp.hovered() { ACCENT_TINT.gamma_multiply(1.6) } else { ACCENT_TINT };
+                let fill = if hovering { pal().accent.gamma_multiply(0.45) } else if resp.hovered() { pal().accent_tint.gamma_multiply(1.6) } else { pal().accent_tint };
                 let p = ui.painter();
                 p.rect_filled(rect, Rounding::same(14.0), fill);
                 let r = rect.shrink(1.0);
-                let st = Stroke::new(2.0, ACCENT);
+                let st = Stroke::new(2.0, pal().accent);
                 for (a, b) in [(r.left_top(), r.right_top()), (r.right_top(), r.right_bottom()), (r.right_bottom(), r.left_bottom()), (r.left_bottom(), r.left_top())] {
                     p.extend(Shape::dashed_line(&[a, b], st, 9.0, 6.0));
                 }
-                p.text(rect.center() - Vec2::new(0.0, 34.0), Align2::CENTER_CENTER, "\u{2B07}", FontId::proportional(30.0), ACCENT);
-                p.text(rect.center() + Vec2::new(0.0, 4.0), Align2::CENTER_CENTER, "Drop G-code files here", FontId::proportional(16.0), ACCENT);
-                p.text(rect.center() + Vec2::new(0.0, 28.0), Align2::CENTER_CENTER, "or click to browse", FontId::proportional(13.0), MUTED);
+                p.text(rect.center() - Vec2::new(0.0, 34.0), Align2::CENTER_CENTER, "\u{2B07}", FontId::proportional(30.0), pal().accent);
+                p.text(rect.center() + Vec2::new(0.0, 4.0), Align2::CENTER_CENTER, "Drop G-code files here", FontId::proportional(16.0), pal().accent);
+                p.text(rect.center() + Vec2::new(0.0, 28.0), Align2::CENTER_CENTER, "or click to browse", FontId::proportional(13.0), pal().muted);
                 hex_overlay(ui.painter(), rect);
                 if resp.clicked() { self.open_files(); }
                 ui.add_space(16.0);
@@ -237,20 +245,20 @@ impl eframe::App for App {
                     egui::Frame::none().inner_margin(Margin::symmetric(16.0, 12.0)).show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new("PROGRAMS").size(13.0).strong().color(MUTED));
+                            ui.label(RichText::new("PROGRAMS").size(13.0).strong().color(pal().muted));
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                ui.label(RichText::new(format!("{} file{}", n, if n == 1 { "" } else { "s" })).size(13.0).color(MUTED));
+                                ui.label(RichText::new(format!("{} file{}", n, if n == 1 { "" } else { "s" })).size(13.0).color(pal().muted));
                             });
                         });
                     });
                     let y = ui.cursor().top();
-                    ui.painter().hline(ui.max_rect().x_range(), y, Stroke::new(1.0, DIVIDER));
+                    ui.painter().hline(ui.max_rect().x_range(), y, Stroke::new(1.0, pal().divider));
                     egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
                         for i in 0..n {
                             let sel = self.e.cur == i;
                             let fr = egui::Frame::none()
-                                .fill(if sel { SELECTED } else { Color32::TRANSPARENT })
+                                .fill(if sel { pal().selected } else { Color32::TRANSPARENT })
                                 .inner_margin(Margin::symmetric(16.0, 12.0));
                             let resp = fr.show(ui, |ui| {
                                 ui.set_width(ui.available_width());
@@ -262,7 +270,7 @@ impl eframe::App for App {
                                         chip(ui, |ui| {
                                             if auto_z {
                                                 let z = self.e.files[i].auto.map(fmt_z).unwrap_or_else(|| "?".into());
-                                                ui.label(RichText::new(format!("Z {}", z)).monospace().size(12.0).color(CODE));
+                                                ui.label(RichText::new(format!("Z {}", z)).monospace().size(12.0).color(pal().code));
                                             } else {
                                                 let f = &mut self.e.files[i];
                                                 let mut v = f.manual.unwrap_or(default_safe);
@@ -276,7 +284,7 @@ impl eframe::App for App {
                                     });
                                 });
                                 if let Some(d) = &self.e.files[i].desc {
-                                    ui.label(RichText::new(d.clone()).monospace().size(12.0).color(MUTED));
+                                    ui.label(RichText::new(d.clone()).monospace().size(12.0).color(pal().muted));
                                 }
                                 ui.add_space(4.0);
                                 ui.horizontal(|ui| {
@@ -295,8 +303,8 @@ impl eframe::App for App {
                                 });
                             });
                             let r = resp.response.rect;
-                            if sel { ui.painter().rect_filled(Rect::from_min_size(r.min, Vec2::new(3.0, r.height())), 0.0, ACCENT); }
-                            ui.painter().hline(r.x_range(), r.bottom(), Stroke::new(1.0, DIVIDER));
+                            if sel { ui.painter().rect_filled(Rect::from_min_size(r.min, Vec2::new(3.0, r.height())), 0.0, pal().accent); }
+                            ui.painter().hline(r.x_range(), r.bottom(), Stroke::new(1.0, pal().divider));
                         }
                         if n == 0 {
                             ui.add_space(14.0);
@@ -322,11 +330,11 @@ impl eframe::App for App {
 
         // ---- right column
         egui::CentralPanel::default()
-            .frame(egui::Frame::none().fill(BG).inner_margin(Margin { left: 24.0, right: 24.0, top: 24.0, bottom: 24.0 }))
+            .frame(egui::Frame::none().fill(pal().bg).inner_margin(Margin { left: 24.0, right: 24.0, top: 24.0, bottom: 24.0 }))
             .show(ctx, |ui| {
                 if self.e.files.is_empty() {
                     ui.add_space(8.0);
-                    ui.label(RichText::new("Drop one or more G-code files to begin.").color(MUTED));
+                    ui.label(RichText::new("Drop one or more G-code files to begin.").color(pal().muted));
                     return;
                 }
                 let (found, applied, saved, lines) = self.e.stats();
@@ -341,8 +349,8 @@ impl eframe::App for App {
                 ui.add_space(16.0);
 
                 let note = self.e.atc_note();
-                if !note.is_empty() { ui.label(RichText::new(note).size(12.0).color(MUTED)); ui.add_space(8.0); }
-                for n in &self.e.files[self.e.cur].notes { ui.label(RichText::new(n.clone()).size(12.0).color(MUTED)); }
+                if !note.is_empty() { ui.label(RichText::new(note).size(12.0).color(pal().muted)); ui.add_space(8.0); }
+                for n in &self.e.files[self.e.cur].notes { ui.label(RichText::new(n.clone()).size(12.0).color(pal().muted)); }
 
                 if self.cache_dirty { self.rebuild_cache(); }
                 let combined = self.e.atc_files().len() > 1;
@@ -357,9 +365,9 @@ impl eframe::App for App {
                     egui::Frame::none().inner_margin(Margin::symmetric(16.0, 10.0)).show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new("OUTPUT").size(13.0).strong().color(MUTED));
+                            ui.label(RichText::new("OUTPUT").size(13.0).strong().color(pal().muted));
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                egui::Frame::none().fill(BG).rounding(Rounding::same(8.0)).inner_margin(Margin::same(3.0)).show(ui, |ui| {
+                                egui::Frame::none().fill(pal().bg).rounding(Rounding::same(8.0)).inner_margin(Margin::same(3.0)).show(ui, |ui| {
                                     ui.spacing_mut().item_spacing.x = 2.0;
                                     if ui.selectable_label(self.show_changes, "Changes").clicked() { self.show_changes = true; }
                                     if ui.selectable_label(!self.show_changes, "Text").clicked() { self.show_changes = false; }
@@ -367,7 +375,7 @@ impl eframe::App for App {
                             });
                         });
                     });
-                    ui.painter().hline(ui.max_rect().x_range(), ui.cursor().top(), Stroke::new(1.0, DIVIDER));
+                    ui.painter().hline(ui.max_rect().x_range(), ui.cursor().top(), Stroke::new(1.0, pal().divider));
 
                     let footer_h = 92.0;
                     let body_h = (ui.available_height() - footer_h).max(80.0);
@@ -376,13 +384,13 @@ impl eframe::App for App {
                             let cur = self.e.cur;
                             egui::ScrollArea::vertical().id_salt("changes").auto_shrink([false, false]).show(ui, |ui| {
                                 let cands = self.e.files[cur].cands.clone();
-                                if cands.is_empty() { ui.add_space(10.0); ui.label(RichText::new("No rapids to add at this height.").color(MUTED)); }
+                                if cands.is_empty() { ui.add_space(10.0); ui.label(RichText::new("No rapids to add at this height.").color(pal().muted)); }
                                 for c in cands {
                                     let mut on = !self.e.files[cur].rejected.contains(&c.i);
                                     ui.horizontal(|ui| {
                                         ui.add_space(12.0);
                                         let label = format!("Line {}  {}   {}  \u{2192}  {}", c.i + 1, c.kind, c.before.trim(), c.after.trim());
-                                        if ui.checkbox(&mut on, RichText::new(label).monospace().size(12.0).color(CODE)).changed() {
+                                        if ui.checkbox(&mut on, RichText::new(label).monospace().size(12.0).color(pal().code)).changed() {
                                             if on { self.e.files[cur].rejected.remove(&c.i); } else { self.e.files[cur].rejected.insert(c.i); }
                                             dirty = true;
                                         }
@@ -398,28 +406,28 @@ impl eframe::App for App {
                                     for idx in range {
                                         let (txt, hi) = &self.out_lines[idx];
                                         let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), row_h), Sense::hover());
-                                        if *hi { ui.painter().rect_filled(rect, 0.0, GREEN_BG); }
+                                        if *hi { ui.painter().rect_filled(rect, 0.0, pal().green_bg); }
                                         ui.painter().text(rect.left_center() + Vec2::new(16.0, 0.0), Align2::LEFT_CENTER, txt,
-                                            FontId::monospace(13.0), if *hi { GREEN_FG } else { CODE });
+                                            FontId::monospace(13.0), if *hi { pal().green_fg } else { pal().code });
                                     }
                                 });
                         }
                     });
 
                     // footer
-                    ui.painter().hline(ui.max_rect().x_range(), ui.cursor().top(), Stroke::new(1.0, DIVIDER));
+                    ui.painter().hline(ui.max_rect().x_range(), ui.cursor().top(), Stroke::new(1.0, pal().divider));
                     egui::Frame::none().inner_margin(Margin::symmetric(16.0, 14.0)).show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
                             let label = if combined { "Combined file:" } else { "Output file:" };
-                            ui.label(RichText::new(label).size(13.0).color(MUTED));
+                            ui.label(RichText::new(label).size(13.0).color(pal().muted));
                             ui.label(RichText::new(file_name).monospace().size(13.0));
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 let (rect, resp) = ui.allocate_exact_size(Vec2::new(176.0, 60.0), Sense::click());
-                                let fill = if resp.hovered() { ACCENT.gamma_multiply(0.88) } else { ACCENT };
+                                let fill = if resp.hovered() { pal().accent.gamma_multiply(0.88) } else { pal().accent };
                                 ui.painter().rect_filled(rect, Rounding::same(10.0), fill);
-                                ui.painter().text(rect.center() - Vec2::new(0.0, 9.0), Align2::CENTER_CENTER, "Save as .nc", FontId::proportional(15.0), INK);
-                                ui.painter().text(rect.center() + Vec2::new(0.0, 12.0), Align2::CENTER_CENTER, kb, FontId::proportional(13.0), INK.gamma_multiply(1.0));
+                                ui.painter().text(rect.center() - Vec2::new(0.0, 9.0), Align2::CENTER_CENTER, "Save as .nc", FontId::proportional(15.0), pal().ink);
+                                ui.painter().text(rect.center() + Vec2::new(0.0, 12.0), Align2::CENTER_CENTER, kb, FontId::proportional(13.0), pal().ink.gamma_multiply(1.0));
                                 if resp.clicked() { self.save(); }
                             });
                         });
@@ -435,6 +443,7 @@ impl eframe::App for App {
                 let s = &mut self.e.s;
                 ui.horizontal(|ui| { ui.label("Default Safe Retract Height"); if ui.add(egui::DragValue::new(&mut s.default_safe).speed(0.1)).changed() { dirty = true; } });
                 if ui.checkbox(&mut s.auto_z, "Auto Z").on_hover_text("Use autodetected Z value as Safe Retract Height.").changed() { dirty = true; }
+                ui.horizontal(|ui| { ui.label("Theme"); ui.selectable_value(&mut s.dark, true, "Dark"); ui.selectable_value(&mut s.dark, false, "Light"); });
                 ui.checkbox(&mut s.detect_atc, "Detect ATC");
                 ui.horizontal(|ui| { ui.label("ATC Prefix"); ui.text_edit_singleline(&mut s.atc_prefix); });
                 ui.horizontal(|ui| { ui.label("Feedrate on rapids (F, optional)"); if ui.text_edit_singleline(&mut s.rapid_f).changed() { dirty = true; } });
@@ -458,8 +467,8 @@ impl eframe::App for App {
 
         if dirty { self.e.recompute(); self.cache_dirty = true; }
         if !self.status.is_empty() {
-            egui::TopBottomPanel::bottom("status").frame(egui::Frame::none().fill(BG).inner_margin(Margin::symmetric(24.0, 6.0)))
-                .show(ctx, |ui| { ui.label(RichText::new(&self.status).size(12.0).color(MUTED)); });
+            egui::TopBottomPanel::bottom("status").frame(egui::Frame::none().fill(pal().bg).inner_margin(Margin::symmetric(24.0, 6.0)))
+                .show(ctx, |ui| { ui.label(RichText::new(&self.status).size(12.0).color(pal().muted)); });
         }
     }
 }
