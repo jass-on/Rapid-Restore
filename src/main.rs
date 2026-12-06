@@ -177,7 +177,7 @@ struct App {
     show_settings: bool,
     status: String,
     fpreset_text: String,
-    out_lines: Vec<(String, bool)>,
+    out_lines: Vec<(String, bool, bool)>,
     rows: Vec<ChangeRow>,
     single_bytes: usize,
     comb_bytes: usize,
@@ -224,10 +224,9 @@ impl App {
         self.rows = self.e.change_rows(self.e.cur);
         self.single_bytes = single.len();
         self.comb_bytes = comb.len();
-        let shown = if combined { &comb } else { &single };
-        self.out_lines = shown.lines().map(|l| {
-            let rapid = words(split_line(l).0).iter().any(|&(c, v)| c == 'G' && v == 0.0);
-            (l.to_string(), rapid)
+        self.out_lines = self.e.display_marked().into_iter().map(|(l, changed)| {
+            let rapid = words(split_line(&l).0).iter().any(|&(c, v)| c == 'G' && v == 0.0);
+            (l, rapid, changed)
         }).collect();
         self.cache_dirty = false;
     }
@@ -764,11 +763,14 @@ impl eframe::App for App {
                                 .show_rows(ui, row_h, total, |ui, range| {
                                     ui.spacing_mut().item_spacing.y = 0.0;
                                     for idx in range {
-                                        let (txt, hi) = &self.out_lines[idx];
+                                        let (txt, hi, ch) = &self.out_lines[idx];
                                         let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), row_h), Sense::hover());
-                                        if *hi { ui.painter().rect_filled(rect, 0.0, pal().add_bg); }
+                                        if *ch {
+                                            ui.painter().rect_filled(rect, 0.0, pal().accent.gamma_multiply(0.2));
+                                            ui.painter().rect_filled(Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())), 0.0, pal().accent_edge);
+                                        } else if *hi { ui.painter().rect_filled(rect, 0.0, pal().add_bg); }
                                         ui.painter().text(rect.left_center() + Vec2::new(16.0, 0.0), Align2::LEFT_CENTER, txt,
-                                            FontId::monospace(13.0), if *hi { pal().add } else { pal().code });
+                                            FontId::monospace(13.0), if *ch { pal().text } else if *hi { pal().add } else { pal().code });
                                     }
                                 });
                         }

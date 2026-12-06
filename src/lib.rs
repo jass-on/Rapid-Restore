@@ -179,6 +179,9 @@ const SKIP_SAFE: [i64; 6] = [53, 28, 30, 10, 92, 4];
 // Analysis and rebuild
 // ---------------------------------------------------------------------------
 
+/// Private-use character put in front of changed lines while building the Text view.
+pub const MARK: char = '\u{E000}';
+
 #[derive(Clone)]
 pub struct ChangeRow { pub i: usize, pub cand: bool, pub kind: String, pub before: String, pub after: String }
 
@@ -606,16 +609,27 @@ impl Engine {
         rows
     }
 
-    pub fn out_for(&self, idx: usize) -> String {
+    pub fn out_for(&self, idx: usize) -> String { self.out_for_mark(idx, false) }
+
+    /// Like `out_for`; with `mark` every line that differs from the original starts with MARK.
+    pub fn out_for_mark(&self, idx: usize, mark: bool) -> String {
         let f = &self.files[idx];
-        drop_notice(build(&f.lines, &f.cands, &f.rejected, self.custom_f())).join("\n")
+        let mut res = build(&f.lines, &f.cands, &f.rejected, self.custom_f());
+        if mark {
+            for (i, l) in res.iter_mut().enumerate() {
+                if *l != f.lines[i] { l.insert(0, MARK); }
+            }
+        }
+        drop_notice(res).join("\n")
     }
 
-    pub fn atc_text(&self) -> String {
+    pub fn atc_text(&self) -> String { self.atc_text_mark(false) }
+
+    pub fn atc_text_mark(&self, mark: bool) -> String {
         let order = self.atc_files();
         let mut parts: Vec<String> = Vec::new();
         for (n, &idx) in order.iter().enumerate() {
-            let mut t = self.out_for(idx);
+            let mut t = self.out_for_mark(idx, mark);
             if n + 1 < order.len() {
                 t = t.split('\n').map(|ln| {
                     let (code, tail) = split_line(ln);
@@ -648,6 +662,14 @@ impl Engine {
         base + "-ATC"
     }
     pub fn rapids_base(name: &str) -> String { name_stem(name) + "-Rapids" }
+
+    /// What the Text view shows: every output line, and whether it was changed by the program.
+    pub fn display_marked(&self) -> Vec<(String, bool)> {
+        let t = if self.atc_files().len() > 1 { self.atc_text_mark(true) }
+            else if self.files.is_empty() { String::new() }
+            else { self.out_for_mark(self.cur, true) };
+        t.lines().map(|l| match l.strip_prefix(MARK) { Some(r) => (r.to_string(), true), None => (l.to_string(), false) }).collect()
+    }
 
     pub fn display_text(&self) -> String {
         if self.atc_files().len() > 1 { self.atc_text() }
