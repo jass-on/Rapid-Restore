@@ -180,6 +180,9 @@ const SKIP_SAFE: [i64; 6] = [53, 28, 30, 10, 92, 4];
 // ---------------------------------------------------------------------------
 
 /// Private-use character put in front of changed lines while building the Text view.
+#[derive(Clone, Debug)]
+pub struct AtcRow { pub pos: usize, pub tool: u32, pub name: String, pub lines: usize, pub m6: String, pub ramps: usize, pub last: bool }
+
 pub const MARK: char = '\u{E000}';
 
 #[derive(Clone)]
@@ -662,6 +665,20 @@ impl Engine {
         base + "-ATC"
     }
     pub fn rapids_base(name: &str) -> String { name_stem(name) + "-Rapids" }
+
+    /// One row per program in the ATC order, for the ATC view.
+    pub fn atc_rows(&self) -> Vec<AtcRow> {
+        let order = self.atc_files();
+        let n = order.len();
+        order.iter().enumerate().map(|(k, &idx)| {
+            let t = self.out_for(idx);
+            let ls: Vec<&str> = t.trim_end().split('\n').collect();
+            let m6 = ls.iter().find(|l| !find_codes(split_line(l).0, 'M', &|d| is_zeros_then(d, "6")).is_empty())
+                .map(|l| l.trim().to_string()).unwrap_or_default();
+            let ramps = ls.iter().filter(|l| has_s_word(split_line(l).0)).count();
+            AtcRow { pos: k + 1, tool: self.files[idx].tool, name: self.files[idx].name.clone(), lines: ls.len(), m6, ramps, last: k + 1 == n }
+        }).collect()
+    }
 
     /// What the Text view shows: every output line, and whether it was changed by the program.
     pub fn display_marked(&self) -> Vec<(String, bool)> {

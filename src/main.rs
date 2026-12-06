@@ -174,6 +174,8 @@ fn apply_theme(ctx: &egui::Context, p: &Pal, dark: bool) {
 struct App {
     e: Engine,
     show_changes: bool,
+    show_atc: bool,
+    atc_rows: Vec<AtcRow>,
     show_settings: bool,
     status: String,
     fpreset_text: String,
@@ -192,7 +194,7 @@ impl App {
         set_pal(p);
         apply_theme(&cc.egui_ctx, &p, s.dark);
         let themed = Some((s.dark, s.accent.clone(), s.bg.clone()));
-        let mut a = App { e: Engine::new(s), show_changes: false, show_settings: false, status: String::new(),
+        let mut a = App { e: Engine::new(s), show_changes: false, show_atc: false, atc_rows: vec![], show_settings: false, status: String::new(),
             fpreset_text: String::new(), out_lines: vec![], rows: vec![], single_bytes: 0, comb_bytes: 0, cache_dirty: true, themed };
         a.e.recompute();
         a
@@ -222,6 +224,7 @@ impl App {
         let combined = self.e.atc_files().len() > 1;
         let comb = if combined { self.e.atc_text() } else { String::new() };
         self.rows = self.e.change_rows(self.e.cur);
+        self.atc_rows = self.e.atc_rows();
         self.single_bytes = single.len();
         self.comb_bytes = comb.len();
         self.out_lines = self.e.display_marked().into_iter().map(|(l, changed)| {
@@ -679,10 +682,12 @@ impl eframe::App for App {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 egui::Frame::none().fill(pal().seg).rounding(Rounding::same(8.0)).inner_margin(Margin::same(3.0)).show(ui, |ui| {
                                     ui.spacing_mut().item_spacing.x = 2.0;
-                                    if ui.selectable_label(self.show_changes, "Changes").clicked() { self.show_changes = true; }
-                                    if ui.selectable_label(!self.show_changes, "Text").clicked() { self.show_changes = false; }
+                                    if !self.e.s.detect_atc { self.show_atc = false; }
+                                    if self.e.s.detect_atc && ui.selectable_label(self.show_atc, "ATC").clicked() { self.show_atc = true; self.show_changes = false; }
+                                    if ui.selectable_label(self.show_changes && !self.show_atc, "Changes").clicked() { self.show_changes = true; self.show_atc = false; }
+                                    if ui.selectable_label(!self.show_changes && !self.show_atc, "Text").clicked() { self.show_changes = false; self.show_atc = false; }
                                 });
-                                if self.show_changes && has_file {
+                                if self.show_changes && !self.show_atc && has_file {
                                     if ui.small_button("Reject all").clicked() { reject_all = true; }
                                     if ui.small_button("Accept all").clicked() { accept_all = true; }
                                 }
@@ -697,6 +702,41 @@ impl eframe::App for App {
                         if !has_file {
                             ui.add_space(14.0);
                             ui.horizontal(|ui| { ui.add_space(16.0); ui.label(RichText::new("Load a program to see the output.").color(pal().muted)); });
+                        } else if self.show_atc {
+                            if self.atc_rows.len() < 2 {
+                                ui.add_space(14.0);
+                                let msg = if self.atc_rows.is_empty() { "Load two or more programs whose names start with the ATC prefix (OP1, OP2 ...) to see the tool-change order." }
+                                    else { "Check at least one more file to build the combined -ATC file." };
+                                ui.horizontal(|ui| { ui.add_space(16.0); ui.label(RichText::new(msg).color(pal().muted)); });
+                            } else {
+                                let (rd, ru) = (self.e.s.ramp_down, self.e.s.ramp_up);
+                                egui::ScrollArea::vertical().id_salt("atc").auto_shrink([false, false]).show(ui, |ui| {
+                                    for (k, r) in self.atc_rows.iter().enumerate() {
+                                        if k > 0 { ui.painter().hline(ui.max_rect().x_range(), ui.cursor().top(), Stroke::new(1.0, pal().divider)); }
+                                        ui.add_space(10.0);
+                                        ui.horizontal(|ui| {
+                                            ui.add_space(16.0);
+                                            ui.allocate_ui(Vec2::new(64.0, 18.0), |ui| ui.label(RichText::new(format!("#{} T{}", r.pos, r.tool)).monospace().size(12.0).color(pal().accent_ink)));
+                                            ui.vertical(|ui| {
+                                                ui.label(RichText::new(&r.name).monospace().size(13.0).strong().color(pal().text));
+                                                let mut d = format!("{} lines", r.lines);
+                                                if r.last { d += " · M30 kept (end of program)"; } else { d += &format!(" · M30 becomes M05, then G04 P{} and 3 empty lines", rd); }
+                                                if r.ramps > 0 { d += &format!(" · {} S line{} get G04 P{}", r.ramps, if r.ramps > 1 { "s" } else { "" }, ru); }
+                                                ui.label(RichText::new(d).monospace().size(12.0).color(pal().muted));
+                                                if r.m6.is_empty() {
+                                                    ui.label(RichText::new("No M6 tool-change line in this file").monospace().size(12.0).color(pal().muted));
+                                                } else {
+                                                    let (rect, _) = ui.allocate_exact_size(Vec2::new((ui.available_width() - 16.0).max(40.0), 22.0), Sense::hover());
+                                                    ui.painter().rect_filled(rect, Rounding::same(3.0), pal().accent.gamma_multiply(0.2));
+                                                    ui.painter().rect_filled(Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())), 0.0, pal().accent_edge);
+                                                    ui.painter().text(rect.left_center() + Vec2::new(8.0, 0.0), Align2::LEFT_CENTER, &r.m6, FontId::monospace(13.0), pal().text);
+                                                }
+                                            });
+                                        });
+                                        ui.add_space(12.0);
+                                    }
+                                });
+                            }
                         } else if self.show_changes {
                             let cur = self.e.cur;
                             let rows = std::mem::take(&mut self.rows);
