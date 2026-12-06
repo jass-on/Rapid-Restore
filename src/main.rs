@@ -397,7 +397,7 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
         ("Presets", "Click a preset to use it. Press the x on a preset to delete it, or use Save this height as a preset to keep the current value as a preset for future use."),
     ]),
     ("Stats and notes", &[
-        ("Rapids found", "How many moves in the selected program can become G0 rapids."),
+        ("Rapids found", "How many move groups in the selected program can become rapids. Each move group can consist of multiple lines."),
         ("Applied", "How many of those are currently accepted. Rejected changes are not counted."),
         ("Lines", "How many lines the program has."),
         ("Warning notes", "Amber boxes that point out things that can affect the result, such as incremental mode (G91) or a safe height that no move reaches."),
