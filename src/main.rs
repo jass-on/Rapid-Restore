@@ -250,6 +250,19 @@ impl App {
         let text = self.e.out_for(cur);
         self.save_text(base, text);
     }
+    /// Save one program straight into the save location from settings (no dialog).
+    fn save_to_location(&mut self, i: usize) {
+        let base = Engine::rapids_base(&self.e.files[i].name);
+        let text = self.e.out_for(i);
+        if self.e.s.save_dir.is_empty() { self.save_text(base, text); return; }
+        let folder = std::path::PathBuf::from(&self.e.s.save_dir);
+        let _ = std::fs::create_dir_all(&folder);
+        let p = unique_path(&folder, &base);
+        self.status = match std::fs::write(&p, text) {
+            Ok(_) => format!("Saved {}", p.display()),
+            Err(e) => format!("Could not save: {}", e),
+        };
+    }
     fn save_combined(&mut self) {
         let base = self.e.atc_base();
         let text = self.e.atc_text();
@@ -411,6 +424,7 @@ fn hint(ui: &mut egui::Ui, text: &str) {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _f: &mut eframe::Frame) {
         let mut dirty = false;
+        let mut save_one: Option<usize> = None;
         let key = (self.e.s.dark, self.e.s.accent.clone(), self.e.s.bg.clone());
         if self.themed.as_ref() != Some(&key) {
             let p = make_pal(key.0, &key.1, &key.2);
@@ -528,6 +542,11 @@ impl eframe::App for App {
                                 ui.add_space(4.0);
                                 ui.horizontal(|ui| {
                                     if ui.checkbox(&mut self.e.files[i].tc, "ATC").changed() { dirty = true; }
+                                    if !self.e.files[i].tc {
+                                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                            if ui.add(egui::Button::new(RichText::new("Save .nc").size(16.0).strong())).clicked() { save_one = Some(i); }
+                                        });
+                                    }
                                     if self.e.files[i].tc && !self.e.s.detect_atc {
                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                             egui::ComboBox::from_id_salt(("tool", i))
@@ -844,6 +863,7 @@ impl eframe::App for App {
                         dirty = true;
                     }
                 }
+                if let Some(i) = save_one { self.save_to_location(i); }
                 if do_combined { self.save_combined(); }
                 if do_single { self.save_single(); }
                 if do_all { self.save_all(); }
