@@ -177,6 +177,7 @@ struct App {
     show_atc: bool,
     atc_rows: Vec<AtcRow>,
     show_settings: bool,
+    show_help: bool,
     status: String,
     fpreset_text: String,
     out_lines: Vec<(String, bool, bool)>,
@@ -194,7 +195,7 @@ impl App {
         set_pal(p);
         apply_theme(&cc.egui_ctx, &p, s.dark);
         let themed = Some((s.dark, s.accent.clone(), s.bg.clone()));
-        let mut a = App { e: Engine::new(s), show_changes: false, show_atc: false, atc_rows: vec![], show_settings: false, status: String::new(),
+        let mut a = App { e: Engine::new(s), show_changes: false, show_atc: false, atc_rows: vec![], show_settings: false, show_help: false, status: String::new(),
             fpreset_text: String::new(), out_lines: vec![], rows: vec![], single_bytes: 0, comb_bytes: 0, cache_dirty: true, themed };
         a.e.recompute();
         a
@@ -377,6 +378,62 @@ fn note_box(ui: &mut egui::Ui, text: &str, bg: Color32, edge: Color32) {
     ui.painter().rect_filled(Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())), 0.0, edge);
 }
 
+const HELP: &[(&str, &[(&str, &str)])] = &[
+    ("Getting started", &[
+        ("Load programs", "Drop G-code files on the drop area, or click it to browse. You can load several files at once."),
+        ("Select a program", "Click anywhere on a program's card in the Programs list. The stats, the notes and the Output all follow the selected program."),
+        ("What the program does", "It finds feed moves (G1) that should be rapids and changes them to G0, so the machine stops crawling between cuts. Every change is listed in the Changes view, where you can accept or reject it."),
+    ]),
+    ("Programs list", &[
+        ("Z chip", "The safe retract height used for that file."),
+        ("x button", "Removes the file from the list."),
+        ("ATC checkbox", "Includes the file in the combined -ATC file (automatic tool change). Checked files are joined in tool order."),
+        ("Tool dropdown (T1, T2 ...)", "Sets the file's tool number, which decides its place in the combined file. It is hidden while Detect ATC is on, because the number then comes from the file name."),
+        ("Save .nc", "Saves that program straight into the Save Location from settings. The file keeps its name with -Rapids added, for example OP1_first-Rapids.nc, and an existing file is never overwritten (a number is added instead). It only appears for programs whose ATC box is unchecked."),
+        ("Use this height for all files", "Gives every loaded file the height currently shown in Retract height. It is hidden while Auto Z is on."),
+        ("Clear all files", "Removes every program from the list."),
+    ]),
+    ("Retract height", &[
+        ("Safe retract height (Z)", "The Z height your program retracts to between cuts. Moves along this height are the ones that become rapids. Each file keeps its own height: select the file, then type a value or pick a preset. This card is hidden while Auto Z is on."),
+        ("Presets", "Click a height chip to use it. Press the x on a chip to delete it, or use Save this height as a preset to keep the current value."),
+    ]),
+    ("Stats and notes", &[
+        ("Rapids found", "How many moves in the selected program can become G0 rapids."),
+        ("Applied", "How many of those are currently accepted. Rejected changes are not counted."),
+        ("Lines", "How many lines the program has."),
+        ("Warning notes", "Amber boxes that point out things that can affect the result, such as incremental mode (G91) or a safe height that no move reaches."),
+        ("Automatic toolchange note", "Shows the order of the files in the combined -ATC file."),
+        ("Selected ATC program", "When the selected program has its ATC box checked, the stats and the Output cover the whole combined file. For any other program they cover only that program."),
+    ]),
+    ("Output", &[
+        ("Text", "The program as it will be saved. Lines the program changed are highlighted with the accent color."),
+        ("Changes", "Lists every change, with the original line above and the new line below. Changes on neighbouring lines are grouped, with a gap between groups. Untick a change to keep that line as it was (it stays a feed move). Accept all and Reject all tick or untick every change."),
+        ("Change types", "Traverse: a feed move along the safe height that becomes G0. Clearance Height: the Z lift from the safe height up to the highest Z in the file, which becomes G0. Retract: a Z move up to the safe height that is kept as G1 (a G1 is added when the line has no G word). Follow-up: the line after a rapid gets its G word written out so it does not stay a rapid."),
+        ("ATC", "Only appears when Detect ATC is on. Lists the programs in the order they are joined, with each program's M6 tool change line and the line before it."),
+        ("Save as .nc", "Saves the selected program with a Save As window. The suggested name is the original name with -Rapids added."),
+        ("Save combined .nc", "Saves all ATC programs as one file named after the first program with -ATC added. It only appears while a program with its ATC box checked is selected."),
+        ("Save all as .nc", "Saves every program that has changes, each as its own -Rapids file."),
+        ("Combining files", "In the combined file, M30 becomes M05 in every program except the last, each M05 is followed by G04 and the Spindle Ramp Down time, then 3 empty lines, and each S (spindle speed) line is followed by G04 and the Spindle Ramp Up time."),
+    ]),
+    ("Settings", &[
+        ("Default Safe Retract Height", "The height new files start with. A height you choose for a single file overrides it for that file. While Auto Z is on it shows the detected height instead."),
+        ("Auto Z", "Uses the most common Z value above 0 in each file as that file's safe retract height. If two values are equally common, the lower one is used. While it is on, the Retract height card is hidden. When it is off, the safe retract height is used."),
+        ("Detect ATC", "Automatically checks the ATC box for files whose name starts with the ATC Prefix followed by a number, such as OP1_first.nc, and orders them by that number. Turn it off to set tool numbers yourself with the dropdown."),
+        ("ATC Prefix", "The letters a file name must start with to be detected as an ATC program. The default is OP."),
+        ("Save Location", "The folder the Save .nc buttons write to. It is available in the desktop app."),
+        ("Feedrate on Rapids", "Sets an F value on every accepted rapid. Leave it empty (Keep original) to leave feedrates alone. Press Save this feedrate as a preset to keep a value as a chip."),
+        ("Spindle Ramp Up Time (ms)", "The G04 pause added after each S line in the combined file."),
+        ("Spindle Ramp Down Time (ms)", "The G04 pause added after each M05 in the combined file."),
+        ("Accent color", "The highlight color used for buttons, selected programs and changed lines."),
+        ("Background color", "Tints the app's background and cards."),
+        ("Mode", "Match app follows your device's light or dark setting. Light and Dark force one."),
+        ("GitHub link", "Opens the project page for Rapid Restore."),
+    ]),
+    ("What is never changed", &[
+        ("Left alone", "G28, G30 and G53 machine moves, canned cycles, moves in incremental mode (G91), moves that use A, B or C axes, and the Fusion personal-use comment lines, which are removed from the output."),
+    ]),
+];
+
 fn big_button(ui: &mut egui::Ui, label: &str, sub: &str, enabled: bool) -> bool {
     let p = pal();
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(176.0, 60.0), Sense::click());
@@ -461,6 +518,9 @@ impl eframe::App for App {
                             let b = egui::Button::new(RichText::new("\u{2699}").size(20.0).color(pal().muted))
                                 .min_size(Vec2::splat(40.0)).rounding(Rounding::same(10.0));
                             if ui.add(b).on_hover_text("Settings").clicked() { self.show_settings = !self.show_settings; }
+                            let hb = egui::Button::new(RichText::new("?").size(20.0).strong().color(pal().muted))
+                                .min_size(Vec2::splat(40.0)).rounding(Rounding::same(10.0));
+                            if ui.add(hb).on_hover_text("Help").clicked() { self.show_help = !self.show_help; }
                         });
                     });
                 });
@@ -875,6 +935,24 @@ impl eframe::App for App {
             });
 
         // ---- settings window
+        if self.show_help {
+            let mut open = true;
+            egui::Window::new("Help").open(&mut open).default_width(560.0).default_height(560.0).show(ctx, |ui| {
+                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                    for (title, items) in HELP {
+                        ui.add_space(10.0);
+                        ui.label(RichText::new(title.to_uppercase()).size(12.0).strong().color(pal().accent_ink));
+                        for (term, text) in items.iter() {
+                            ui.add_space(6.0);
+                            ui.label(RichText::new(*term).strong());
+                            ui.label(RichText::new(*text).color(pal().code));
+                        }
+                    }
+                });
+            });
+            self.show_help = open;
+        }
+
         if self.show_settings {
             let mut open = true;
             let dark = self.e.s.dark;
