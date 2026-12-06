@@ -827,14 +827,14 @@ impl eframe::App for App {
                                 .show_rows(ui, row_h, total, |ui, range| {
                                     ui.spacing_mut().item_spacing.y = 0.0;
                                     for idx in range {
-                                        let (txt, hi, ch) = &self.out_lines[idx];
+                                        let (txt, _, ch) = &self.out_lines[idx];
                                         let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), row_h), Sense::hover());
                                         if *ch {
                                             ui.painter().rect_filled(rect, 0.0, pal().accent.gamma_multiply(0.2));
                                             ui.painter().rect_filled(Rect::from_min_size(rect.min, Vec2::new(3.0, rect.height())), 0.0, pal().accent_edge);
-                                        } else if *hi { ui.painter().rect_filled(rect, 0.0, pal().add_bg); }
+                                        }
                                         ui.painter().text(rect.left_center() + Vec2::new(16.0, 0.0), Align2::LEFT_CENTER, txt,
-                                            FontId::monospace(13.0), if *ch { pal().text } else if *hi { pal().add } else { pal().code });
+                                            FontId::monospace(13.0), if *ch { pal().text } else { pal().code });
                                     }
                                 });
                         }
