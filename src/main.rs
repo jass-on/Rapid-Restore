@@ -394,7 +394,7 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
     ]),
     ("Retract height", &[
         ("Safe retract height (Z)", "The Z height your program retracts to between cuts. Moves along this height are the ones that become rapids. Each file keeps its own height: select the file, then type a value or pick a preset. This card is hidden while Auto Z is on."),
-        ("Presets", "Click a height chip to use it. Press the x on a chip to delete it, or use Save this height as a preset to keep the current value."),
+        ("Presets", "Click a preset to use it. Press the x on a preset to delete it, or use Save this height as a preset to keep the current value as a preset for future use."),
     ]),
     ("Stats and notes", &[
         ("Rapids found", "How many moves in the selected program can become G0 rapids."),
