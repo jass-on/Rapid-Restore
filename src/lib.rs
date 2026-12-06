@@ -385,21 +385,23 @@ pub struct Settings {
     pub presets: Vec<f64>,
     pub fpresets: Vec<f64>,
     pub dark: bool,
+    pub accent: String,
+    pub bg: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Settings { default_safe: 5.0, auto_z: false, detect_atc: true, atc_prefix: "OP".into(), rapid_f: String::new(),
-                   ramp_up: 800, ramp_down: 800, save_dir: String::new(), presets: vec![5.0], fpresets: vec![], dark: true }
+                   ramp_up: 800, ramp_down: 800, save_dir: String::new(), presets: vec![5.0], fpresets: vec![], dark: true, accent: "orange".into(), bg: "default".into() }
     }
 }
 
 impl Settings {
     pub fn to_text(&self) -> String {
         let list = |v: &Vec<f64>| v.iter().map(|x| num(*x)).collect::<Vec<_>>().join(",");
-        format!("default_safe={}\nauto_z={}\ndetect_atc={}\natc_prefix={}\nrapid_f={}\nramp_up={}\nramp_down={}\nsave_dir={}\npresets={}\nfpresets={}\ndark={}\n",
+        format!("default_safe={}\nauto_z={}\ndetect_atc={}\natc_prefix={}\nrapid_f={}\nramp_up={}\nramp_down={}\nsave_dir={}\npresets={}\nfpresets={}\ndark={}\naccent={}\nbg={}\n",
             num(self.default_safe), self.auto_z, self.detect_atc, self.atc_prefix, self.rapid_f, self.ramp_up,
-            self.ramp_down, self.save_dir, list(&self.presets), list(&self.fpresets), self.dark)
+            self.ramp_down, self.save_dir, list(&self.presets), list(&self.fpresets), self.dark, self.accent, self.bg)
     }
     pub fn from_text(t: &str) -> Settings {
         let mut s = Settings::default();
@@ -418,6 +420,8 @@ impl Settings {
                     "presets" => s.presets = list(v),
                     "fpresets" => s.fpresets = list(v),
                     "dark" => s.dark = v == "true",
+                    "accent" => s.accent = v.to_string(),
+                    "bg" => s.bg = v.to_string(),
                     _ => {}
                 }
             }
