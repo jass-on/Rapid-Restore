@@ -544,7 +544,7 @@ impl eframe::App for App {
                                     if ui.checkbox(&mut self.e.files[i].tc, "ATC").changed() { dirty = true; }
                                     if !self.e.files[i].tc {
                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                            if ui.add(egui::Button::new(RichText::new("Save .nc").size(16.0).strong())).clicked() { save_one = Some(i); }
+                                            if ui.add(egui::Button::new(RichText::new("Save .nc").size(12.0).strong().color(pal().accent_fg)).fill(pal().accent).stroke(Stroke::new(1.0, pal().accent_edge))).clicked() { save_one = Some(i); }
                                         });
                                     }
                                     if self.e.files[i].tc && !self.e.s.detect_atc {
