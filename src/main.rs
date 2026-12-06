@@ -52,14 +52,14 @@ fn base_pal(dark: bool) -> Pal {
             accent: hx("#fb923c"), accent_fg: hx("#1a0f05"), accent_ink: hx("#fb923c"), accent_edge: hx("#fb923c"),
             tint: hx("#2b1a0c"), selected: hx("#2a1d10"),
             add: hx("#6fd39b"), add_bg: hx("#12301f"), del: hx("#ff9b88"), del_bg: hx("#3a1f1b"), warn: hx("#f0c46b"), warn_bg: hx("#2a2414"),
-            seg: hx("#000000"), seg_on: hx("#2a323d"), hex_alpha: 2 }
+            seg: hx("#000000"), seg_on: hx("#2a323d"), hex_alpha: 1 }
     } else {
         Pal { bg: hx("#f5f6f8"), surface: hx("#ffffff"), border: hx("#e5e7eb"), divider: hx("#eef0f3"), text: hx("#111827"),
             muted: hx("#4b5563"), code: hx("#374151"), field: hx("#ffffff"), chip_border: hx("#d1d5db"),
             accent: hx("#f97316"), accent_fg: hx("#1a0f05"), accent_ink: hx("#c2410c"), accent_edge: hx("#f97316"),
             tint: hx("#fff1e6"), selected: hx("#fff4eb"),
             add: hx("#0f6b3a"), add_bg: hx("#e8f7ee"), del: hx("#a3321f"), del_bg: hx("#fbe9e6"), warn: hx("#8a5a00"), warn_bg: hx("#fcf1d9"),
-            seg: hx("#f1f3f6"), seg_on: hx("#ffffff"), hex_alpha: 4 }
+            seg: hx("#f1f3f6"), seg_on: hx("#ffffff"), hex_alpha: 2 }
     }
 }
 
