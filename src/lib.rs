@@ -668,7 +668,15 @@ impl Engine {
         let t = if self.atc_files().len() > 1 { self.atc_text_mark(true) }
             else if self.files.is_empty() { String::new() }
             else { self.out_for_mark(self.cur, true) };
-        t.lines().map(|l| match l.strip_prefix(MARK) { Some(r) => (r.to_string(), true), None => (l.to_string(), false) }).collect()
+        let combined = self.atc_files().len() > 1;
+        t.lines().map(|l| match l.strip_prefix(MARK) {
+            Some(r) => (r.to_string(), true),
+            None => {
+                // In a combined ATC program every tool change (M6 / M06) is highlighted too.
+                let m6 = combined && !find_codes(split_line(l).0, 'M', &|d| is_zeros_then(d, "6")).is_empty();
+                (l.to_string(), m6)
+            }
+        }).collect()
     }
 
     pub fn display_text(&self) -> String {
