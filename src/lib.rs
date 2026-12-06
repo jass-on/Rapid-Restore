@@ -649,12 +649,13 @@ impl Engine {
         let pick = self.pickup_line();
         for (n, &idx) in order.iter().enumerate() {
             let mut t = self.out_for_mark(idx, mark);
-            // Manual Tool Change: the pickup line goes in front of the M6 line of every program after the first
+            // Manual Tool Change: the pickup line goes 2 lines before the M6 line of every program after the first
             if n > 0 && !pick.is_empty() {
-                t = t.split('\n').map(|ln| {
-                    if !find_codes(split_line(ln).0, 'M', &|d| is_zeros_then(d, "6")).is_empty() {
-                        format!("{}{}\n{}", if mark { MARK.to_string() } else { String::new() }, pick, ln)
-                    } else { ln.to_string() }
+                let tl: Vec<&str> = t.split('\n').collect();
+                let at: std::collections::BTreeSet<usize> = tl.iter().enumerate()
+                    .filter(|(_, ln)| has_m6(ln)).map(|(i, _)| i.saturating_sub(1)).collect();
+                t = tl.iter().enumerate().map(|(i, ln)| {
+                    if at.contains(&i) { format!("{}{}\n{}", if mark { MARK.to_string() } else { String::new() }, pick, ln) } else { ln.to_string() }
                 }).collect::<Vec<_>>().join("\n");
             }
             if n + 1 < order.len() {
@@ -700,8 +701,11 @@ impl Engine {
             let m6_at = ls.iter().position(|l| !find_codes(split_line(l).0, 'M', &|d| is_zeros_then(d, "6")).is_empty());
             let m6 = m6_at.map(|i| ls[i].trim().to_string()).unwrap_or_default();
             let pick = self.pickup_line();
-            let prev = if m6_at.is_some() && k > 0 && !pick.is_empty() { pick }
-                else { m6_at.filter(|&i| i > 0).map(|i| ls[i - 1].trim().to_string()).unwrap_or_default() };
+            let prev = match m6_at {
+                Some(i) if i > 0 => ls[i - 1].trim().to_string(),
+                Some(_) if k > 0 => pick,
+                _ => String::new(),
+            };
             let ramps = ls.iter().filter(|l| has_s_word(split_line(l).0)).count();
             AtcRow { pos: k + 1, tool: self.files[idx].tool, name: self.files[idx].name.clone(), lines: ls.len(), m6, prev, ramps, last: k + 1 == n }
         }).collect()
