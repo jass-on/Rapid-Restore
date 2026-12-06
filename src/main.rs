@@ -984,6 +984,8 @@ impl eframe::App for App {
 
                     ui.label(RichText::new("Mode").strong());
                     ui.horizontal(|ui| { ui.selectable_value(&mut s.dark, true, "Dark"); ui.selectable_value(&mut s.dark, false, "Light"); });
+                    ui.add_space(14.0);
+                    ui.hyperlink_to("Rapid Restore on GitHub", "https://github.com/jass-on/Rapid-Restore");
                 });
             });
             if !open { save_settings(&self.e.s); }
