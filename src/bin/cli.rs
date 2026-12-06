@@ -27,6 +27,7 @@ fn main() {
         e.add_file(&name, &read_text(path).unwrap(), false);
     }
     e.recompute();
+    for f in &e.files { eprintln!("{} -> {:?}", f.name, f.desc); }
     e.cur = 0;
     let (f, a, t, l) = e.stats();
     eprintln!("found={} applied={} saved={} lines={}", f, a, t, l);

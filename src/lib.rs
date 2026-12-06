@@ -426,6 +426,26 @@ impl Settings {
     }
 }
 
+/// Tool line near the top of a Fusion file, e.g. `(T36 D=10. CR=0. - ZMIN=-32. - FLAT END MILL)`.
+/// Returns it without the brackets, CR and ZMIN: `T36 D=10. - FLAT END MILL`.
+pub fn tool_desc(lines: &[String]) -> Option<String> {
+    for l in lines.iter().take(40) {
+        let t = l.trim();
+        let b = t.as_bytes();
+        if t.len() > 3 && b[0] == b'(' && b[1].to_ascii_uppercase() == b'T' && b[2].is_ascii_digit() && t.ends_with(')') {
+            let inner = &t[1..t.len() - 1];
+            let parts: Vec<String> = inner.split(" - ")
+                .map(|p| p.trim())
+                .filter(|p| !p.to_uppercase().starts_with("ZMIN"))
+                .map(|p| p.split_whitespace().filter(|w| !w.to_uppercase().starts_with("CR=")).collect::<Vec<_>>().join(" "))
+                .filter(|p| !p.is_empty())
+                .collect();
+            if !parts.is_empty() { return Some(parts.join(" - ")); }
+        }
+    }
+    None
+}
+
 #[derive(Clone)]
 pub struct FileItem {
     pub name: String,
@@ -440,6 +460,7 @@ pub struct FileItem {
     pub tc: bool,
     pub tool: u32,
     pub auto: Option<f64>,
+    pub desc: Option<String>,
 }
 
 impl FileItem {
@@ -448,8 +469,9 @@ impl FileItem {
         let t = t.trim_end_matches('\n');
         let lines: Vec<String> = t.split('\n').map(|s| s.to_string()).collect();
         let auto = detect_safe(&lines).or_else(|| top_z(&lines));
+        let desc = tool_desc(&lines);
         FileItem { name: name.to_string(), lines, sample, rejected: BTreeSet::new(), cands: vec![], notes: vec![],
-                   custom: false, manual: None, safe: None, tc: false, tool: 1, auto }
+                   custom: false, manual: None, safe: None, tc: false, tool: 1, auto, desc }
     }
     pub fn applied(&self) -> usize { self.cands.iter().filter(|c| !self.rejected.contains(&c.i)).count() }
 }
