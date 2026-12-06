@@ -13,7 +13,7 @@ struct Pal {
     field: Color32, chip_border: Color32,
     accent: Color32, accent_fg: Color32, accent_ink: Color32, accent_edge: Color32, tint: Color32, selected: Color32,
     add: Color32, add_bg: Color32, del: Color32, del_bg: Color32, warn: Color32, warn_bg: Color32,
-    seg: Color32, seg_on: Color32, hex_alpha: u8,
+    seg: Color32, seg_on: Color32, hex_alpha: u8, hex_w: f32,
 }
 
 fn hx(s: &str) -> Color32 {
@@ -52,14 +52,14 @@ fn base_pal(dark: bool) -> Pal {
             accent: hx("#fb923c"), accent_fg: hx("#1a0f05"), accent_ink: hx("#fb923c"), accent_edge: hx("#fb923c"),
             tint: hx("#2b1a0c"), selected: hx("#2a1d10"),
             add: hx("#6fd39b"), add_bg: hx("#12301f"), del: hx("#ff9b88"), del_bg: hx("#3a1f1b"), warn: hx("#f0c46b"), warn_bg: hx("#2a2414"),
-            seg: hx("#000000"), seg_on: hx("#2a323d"), hex_alpha: 1 }
+            seg: hx("#000000"), seg_on: hx("#2a323d"), hex_alpha: 1, hex_w: 0.5 }
     } else {
         Pal { bg: hx("#f5f6f8"), surface: hx("#ffffff"), border: hx("#e5e7eb"), divider: hx("#eef0f3"), text: hx("#111827"),
             muted: hx("#4b5563"), code: hx("#374151"), field: hx("#ffffff"), chip_border: hx("#d1d5db"),
             accent: hx("#f97316"), accent_fg: hx("#1a0f05"), accent_ink: hx("#c2410c"), accent_edge: hx("#f97316"),
             tint: hx("#fff1e6"), selected: hx("#fff4eb"),
             add: hx("#0f6b3a"), add_bg: hx("#e8f7ee"), del: hx("#a3321f"), del_bg: hx("#fbe9e6"), warn: hx("#8a5a00"), warn_bg: hx("#fcf1d9"),
-            seg: hx("#f1f3f6"), seg_on: hx("#ffffff"), hex_alpha: 2 }
+            seg: hx("#f1f3f6"), seg_on: hx("#ffffff"), hex_alpha: 1, hex_w: 1.0 }
     }
 }
 
@@ -281,7 +281,7 @@ fn hex_overlay(p: &egui::Painter, rect: Rect) {
     let r = 14.0f32;
     let dx = 3f32.sqrt() * r;
     let dy = 1.5 * r;
-    let stroke = Stroke::new(1.0, Color32::from_rgba_unmultiplied(156, 163, 175, pal().hex_alpha));
+    let stroke = Stroke::new(pal().hex_w, Color32::from_rgba_unmultiplied(156, 163, 175, pal().hex_alpha));
     let cols = (rect.width() / dx) as i32 + 2;
     let rows = (rect.height() / dy) as i32 + 2;
     for j in -1..rows {
