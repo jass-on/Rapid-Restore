@@ -2,7 +2,7 @@
 
 <img width="1332" height="1016" alt="Screenshot 2026-12-06 123511" src="https://github.com/user-attachments/assets/460b579a-728b-4700-95c8-11415fbd0049" />
 
-What this does is automatically detect the most frequent Z value that is larger than 0, this is pretty much always going to be your retract height. There are other apps out there, but none of them do it automatically. There is a setting for custom feedrates, so you can make the rapids any speed you want.
+What this does is automatically detect your retract height: the Z the tool most often stops at after a straight-up feed move (if a file has none, the most frequent Z value larger than 0 is used). There are other apps out there, but none of them do it automatically. There is a setting for custom feedrates, so you can make the rapids any speed you want.
 
 I also added the functionality of automatic tool changes. I prefix all my files OP1, OP2. OP3 etc for each tool. What this app does is look for that and it will paste them into 1 file, sequentially based on that number. This is all automatic based on file naming. There is a setting to change the prefix, tho you will need to press the clear button and drag and drop the files in again for it to take effect. It inserts M5 commands between tools, and there is a setting for spindle ramp up/down times to pause the program.
 

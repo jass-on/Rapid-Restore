@@ -414,7 +414,7 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
     ("Output", &[
         ("Text", "The program as it will be saved. Lines the program changed are highlighted with the accent color."),
         ("Changes", "Lists every change, with the original line above and the new line below. Changes on neighboring lines are grouped. Untick a change to keep that group as it was (it stays a feed move). Accept all and Reject all tick or untick every change."),
-        ("Change types", "Traverse: a feed move along the safe height. Clearance Height: the Z lift from the safe height up to the highest Z in the file. Retract: a Z move up to the safe height. Follow-up: the line after a rapid. It is restored to a G1."),
+        ("Change types", "Traverse: a feed move along the safe height. Approach: a straight-down Z move from above the safe height to the safe height. Lift: a straight-up Z move out of the cut to the safe height. Clearance Height: a straight-up Z move from the safe height to any higher Z. Retract: a move up to the safe height that also moves in X or Y. It stays a feed move. Follow-up: the line after a rapid. It is restored to a G1."),
         ("ATC", "Only appears when Detect ATC is on. Lists the programs in the order they are joined, with each program's M6 tool change line and the line before it."),
         ("Save as .nc", "Saves the selected program with a Save As window. The suggested name is the original name with -Rapids added."),
         ("Save combined .nc", "Saves all ATC programs as one file named after the first program with -ATC added. It only appears while a program with its ATC box checked is selected."),
@@ -423,7 +423,7 @@ const HELP: &[(&str, &[(&str, &str)])] = &[
     ]),
     ("Settings", &[
         ("Default Safe Retract Height", "The height new files start with. A height you choose for a single file overrides it for that file. While Auto Z is on it shows the detected height instead."),
-        ("Auto Z", "Uses the most common Z value above 0 in each file as that file's safe retract height. If two values are equally common, the lower one is used. While it is on, the Retract height card is hidden. When it is off, the safe retract height is used."),
+        ("Auto Z", "Uses the Z height each file most often retracts to (where the tool stops after a straight-up feed move) as that file's safe retract height. If two heights are equally common, the lower one is used. A file with no straight-up feed moves uses its most common Z value above 0 instead. The chosen height is shown in green in the list of Z values. While it is on, the Retract height card is hidden. When it is off, the safe retract height is used."),
         ("Detect ATC", "Automatically checks the ATC box for files whose name starts with the ATC Prefix followed by a number, such as OP1_first.nc, and orders them by that number. Turn it off to set tool numbers yourself with the dropdown."),
         ("ATC Prefix", "The letters a file name must start with to be detected as an ATC program. The default is OP."),
         ("Save Location", "The folder the Save .nc buttons write to. It is available in the desktop app."),
@@ -1007,19 +1007,19 @@ impl eframe::App for App {
 
                     if ui.checkbox(&mut s.auto_z, "Auto Z").changed() { dirty = true; }
                     if let Some((name, zs)) = &zlist {
-                        let best = zs.iter().max_by_key(|z| z.1).map(|z| z.0);
+                        let best = auto_cur;
                         ui.horizontal_wrapped(|ui| {
                             ui.spacing_mut().item_spacing.x = 4.0;
                             ui.label(RichText::new(format!("Z values above 0 in {}:", name)).size(12.0).color(pal().muted));
                             if zs.is_empty() { ui.label(RichText::new("none found").size(12.0).color(pal().muted)); }
                             for (v, n) in zs {
                                 let mut t = RichText::new(fmt_z(*v)).size(12.0);
-                                if Some(*v) == best { t = t.strong().color(pal().add); } else { t = t.color(pal().muted); }
+                                if best.map_or(false, |b| (b - *v).abs() < 1e-4) { t = t.strong().color(pal().add); } else { t = t.color(pal().muted); }
                                 ui.label(t).on_hover_text(format!("{} time{}", n, if *n == 1 { "" } else { "s" }));
                             }
                         });
                     }
-                    hint(ui, "Use autodetected Z value as Safe Retract Height. Most frequent Z value above 0 is chosen.");
+                    hint(ui, "Use autodetected Z value as Safe Retract Height. The Z the tool most often retracts to (a straight-up feed move) is chosen.");
                     ui.add_space(12.0);
 
                     if ui.checkbox(&mut s.detect_atc, "Detect ATC").changed() {

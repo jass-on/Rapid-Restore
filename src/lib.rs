@@ -216,8 +216,6 @@ pub fn max_pos_z(lines: &[String]) -> Option<f64> {
 
 pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<String>) {
     let tol = 0.0005;
-    let top = max_pos_z(lines);
-    let is_top = |v: f64| top.map_or(false, |t| (v - t).abs() < 0.00005);
     let mut cands = Vec::new();
     let mut notes: Vec<String> = Vec::new();
     let (mut abs_mode, mut mode): (bool, Option<i32>) = (true, None);
@@ -261,11 +259,12 @@ pub fn analyze(lines: &[String], safe: f64, custom_f: f64) -> (Vec<Cand>, Vec<St
             Some(1) => {
                 if other { at_safe = false; }
                 else if let Some(nzv) = nz {
-                    if !has_xy && top.map_or(false, |t| t > safe + tol) && is_top(nzv) && z.map_or(false, |zv| at_s(zv)) && at_safe {
+                    if !has_xy && z.map_or(false, |zv| at_s(zv)) && nzv > safe + tol {
                         kind = Some("Clearance Height"); at_safe = false;
                     } else if at_s(nzv) {
                         if let Some(zv) = z {
-                            if zv < safe - tol { kind = Some("Retract"); }
+                            if zv < safe - tol { kind = Some(if has_xy { "Retract" } else { "Lift" }); }
+                            else if !has_xy && zv >= safe - tol { kind = Some("Approach"); }
                             else if at_s(zv) && has_xy && at_safe { kind = Some("Traverse"); }
                         }
                         at_safe = true;
@@ -380,8 +379,28 @@ fn best_key(counts: &HashMap<String, usize>) -> Option<f64> {
     best.map(|b| b.2)
 }
 
-/// Most common positive Z on any line.
+/// Auto Z: the most common Z the tool stops at after a straight-up feed move (a retract), ties go to the lower Z.
+/// Falls back to the most common positive Z on any line when the program has no straight-up feed moves.
 pub fn top_z(lines: &[String]) -> Option<f64> {
+    let (mut mode, mut z, mut abs_mode): (Option<f64>, Option<f64>, bool) = (None, None, true);
+    let mut rc: HashMap<String, usize> = HashMap::new();
+    for line in lines {
+        let ws = words(split_line(line).0);
+        let gs: Vec<f64> = ws.iter().filter(|w| w.0 == 'G').map(|w| w.1).collect();
+        if gs.iter().any(|&g| g == 90.0) { abs_mode = true; }
+        if gs.iter().any(|&g| g == 91.0) { abs_mode = false; }
+        if gs.iter().any(|&g| is_int_in(g, &SKIP_SAFE) || (g == g.trunc() && (73.0..=89.0).contains(&g) && g != 80.0)) { z = None; continue; }
+        for &g in &gs { if (0.0..=3.0).contains(&g) && g == g.trunc() { mode = Some(g); } }
+        let has_xy = ws.iter().any(|w| w.0 == 'X' || w.0 == 'Y');
+        let nz = last(&ws, 'Z');
+        let nzv = match nz { Some(v) => v, None => continue };
+        if !abs_mode { z = None; continue; }
+        if mode == Some(1.0) && !has_xy && z.map_or(false, |zv| nzv > zv + 0.0005) && nzv > 0.0 {
+            *rc.entry(format!("{:.4}", nzv)).or_insert(0) += 1;
+        }
+        z = Some(nzv);
+    }
+    if let Some(v) = best_key(&rc) { return Some(v); }
     let mut counts: HashMap<String, usize> = HashMap::new();
     for line in lines {
         for (l, v) in words(split_line(line).0) {
